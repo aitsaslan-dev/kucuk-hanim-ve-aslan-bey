@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Küçük Hanım ve Aslan Bey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kişisel, esprili bir dizi blogu
+   IDEA: bir dizinin bölüm bölüm yayınlandığı küçük günlük
+   PICTURE: her yazının başında bölüm videosu
+   COLOUR and TYPE: krem kâğıt zemin, gece moru mürekkep, turuncu ve altın vurgu; Playfair Display + Nunito
+   LAYOUT: tek sütun, başlık, yazılar en yeniden eskiye, karakterler, altbilgi */
+:root{color-scheme:light dark;--bg:light-dark(#fbf5ec,#140f1c);--paper:light-dark(#fffaf2,#1d1628);--ink:light-dark(#2a1d3a,#f3e8da);--mute:light-dark(#6e5f80,#b8a8c8);--acc:#e8711a;--gold:#c9961c;--line:light-dark(#eadfce,#33264a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:clamp(36px,7vw,72px) 0 28px;text-align:center;border-bottom:1px solid var(--line)}
+.crown{font-size:30px;line-height:1;color:var(--gold)}
+h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(36px,7vw,52px);line-height:1.05;margin:8px 0 8px;text-wrap:balance}
+h1 em{color:var(--acc);font-style:italic;font-weight:600}
+.tag{margin:0;color:var(--mute)}
+article{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3.4vw,30px);margin:32px 0}
+.meta{color:var(--mute);font-size:14px;margin:0 0 4px}
+h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,4.4vw,34px);line-height:1.1;margin:0 0 16px}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;background:#000}
+article p{margin:16px 0 0}
+.cast img{display:block;width:100%;height:auto;border-radius:12px;margin-top:4px}
+.cast ul{margin:16px 0 0;padding-left:20px}.cast li{margin:6px 0}
+footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crown" aria-hidden="true">♛</div>
+    <h1>Küçük Hanım <em>ve</em> Aslan Bey</h1>
+    <p class="tag">Çakal dolu bir ormanda, her şeyden nefret eden bir cadı ve onu her seferinde güldüren bir kral.</p>
+  </header>
+
+  <main>
+    <article>
+      <p class="meta">28 Kasım 2026 · 1 dk izleme</p>
+      <h2>Bölüm 1: Çakal Ormanı</h2>
+      <video controls playsinline preload="metadata" poster="bolum1.jpg" src="bolum1.mp4"></video>
+      <p>Maşa ormanda yürürken hayattan, müşterilerden, işten ve sabah uyanmaktan şikâyet ediyor. Yanındaki taçlı öküz ise gülmekten kırılıyor. "Haksız mıyım?" sorusuna cevap bir kahkaha olunca Maşa küsüyor. Tam o anda öküz, çizgili takımlı bir koca ayıya dönüşüyor ve verdiği cevap hikâyenin sonunu değiştiriyor.</p>
+    </article>
+
+    <article class="cast">
+      <h2>Karakterler</h2>
+      <img src="karakterler.png" alt="Maşa turuncu ve kahverengi kıyafetleriyle, taçlı Öküz ve taçlı Koca Ayı yan yana">
+      <ul>
+        <li><b>Maşa, nam-ı diğer Küçük Hanım:</b> kahküllü, turuncu ojeli ve turuncu göz kalemli. Her şeyden nefret ediyor, cevabı her zaman hazır.</li>
+        <li><b>Öküz:</b> deri ceketli, gömleği göbeğe kadar açık, göğsünde aslan dövmesi taşıyan taçlı serseri.</li>
+        <li><b>Koca Ayı, nam-ı diğer Aslan Bey:</b> öküzün siyah çizgili takımlı, old money hali. Tacı ve aslan dövmesi yerinde.</li>
+      </ul>
+    </article>
+  </main>
+
+  <footer>Yeni bölümler yakında. ♛</footer>
+</div>
+</body>
+</html>
