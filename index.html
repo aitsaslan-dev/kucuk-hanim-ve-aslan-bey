@@ -112,5 +112,32 @@ footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 
   <footer>Yeni bölümler yakında. ♛</footer>
 </div>
+<script>
+/* İzlenme bildirimi: bir video ilk kez oynatıldığında ntfy.sh üzerinden telefona bildirim gönderir.
+   Kendi cihazını susturmak için siteyi bir kez ?ben=1 ile aç (geri açmak için ?ben=0). */
+(function () {
+  var TOPIC = 'kh-ab-fc82202a6af3ebbc';
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('ben') === '1') localStorage.setItem('kh_sessiz', '1');
+    if (q.get('ben') === '0') localStorage.removeItem('kh_sessiz');
+  } catch (e) {}
+  function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1'; } catch (e) { return false; } }
+  function bildir(baslik) {
+    if (sessiz()) return;
+    var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
+    var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent('▶ İzleniyor') +
+      '&message=' + encodeURIComponent(baslik + ' · ' + cihaz) + '&tags=tv';
+    try { fetch(url, { mode: 'no-cors', keepalive: true }); } catch (e) { new Image().src = url; }
+  }
+  document.querySelectorAll('video').forEach(function (v) {
+    var h = v.closest('article') && v.closest('article').querySelector('h2');
+    var baslik = h ? h.textContent.trim() : (v.getAttribute('src') || 'Video');
+    var gonderildi = false;
+    v.addEventListener('play', function () { if (!gonderildi) { gonderildi = true; bildir(baslik); } });
+    v.addEventListener('ended', function () { gonderildi = false; });
+  });
+})();
+</script>
 </body>
 </html>
