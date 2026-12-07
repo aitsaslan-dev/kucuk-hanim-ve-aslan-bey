@@ -3,179 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Küçük Hanım ve Aslan Bey</title>
+<title>Küçük Hanım</title>
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: kişisel, esprili bir dizi blogu
-   IDEA: bir dizinin bölüm bölüm yayınlandığı küçük günlük
-   PICTURE: her yazının başında bölüm videosu
-   COLOUR and TYPE: krem kâğıt zemin, gece moru mürekkep, turuncu ve altın vurgu; Playfair Display + Nunito
-   LAYOUT: tek sütun, başlık, yazılar en yeniden eskiye, karakterler, altbilgi */
-:root{color-scheme:light dark;--bg:light-dark(#fbf5ec,#140f1c);--paper:light-dark(#fffaf2,#1d1628);--ink:light-dark(#2a1d3a,#f3e8da);--mute:light-dark(#6e5f80,#b8a8c8);--acc:#e8711a;--gold:#c9961c;--line:light-dark(#eadfce,#33264a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Nunito,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:820px;margin:0 auto;padding:0 max(4vw,16px)}
-header{padding:clamp(36px,7vw,72px) 0 28px;text-align:center;border-bottom:1px solid var(--line)}
-.crown{font-size:30px;line-height:1;color:var(--gold)}
-h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(36px,7vw,52px);line-height:1.05;margin:8px 0 8px;text-wrap:balance}
-h1 em{color:var(--acc);font-style:italic;font-weight:600}
-.tag{margin:0;color:var(--mute)}
-article{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3.4vw,30px);margin:32px 0}
-.meta{color:var(--mute);font-size:14px;margin:0 0 4px}
-h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,4.4vw,34px);line-height:1.1;margin:0 0 16px}
-video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:12px;background:#000}
-article p{margin:16px 0 0}
-.cast img{display:block;width:100%;height:auto;border-radius:12px;margin-top:4px}
-.cast ul{margin:16px 0 0;padding-left:20px}.cast li{margin:6px 0}
-footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
-.sec{font-family:"Playfair Display",Georgia,serif;font-size:clamp(30px,6vw,42px);line-height:1.05;margin:48px 0 0;padding-top:28px;border-top:1px solid var(--line);text-align:center;color:var(--acc)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf5ec,#140f1c);--paper:light-dark(#fffaf2,#1d1628);--ink:light-dark(#2a1d3a,#f3e8da);--line:light-dark(#eadcc8,#2e2440);--gold:#c9961c}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:18px/1.6 Nunito,system-ui,sans-serif;padding:24px}
+.note{max-width:560px;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:clamp(32px,7vw,56px) clamp(24px,6vw,48px);text-align:center}
+.crown{font-size:32px;line-height:1;color:var(--gold)}
+p{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(24px,5vw,32px);line-height:1.35;margin:18px 0 0;text-wrap:balance}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+  <main class="note">
     <div class="crown" aria-hidden="true">♛</div>
-    <h1>Küçük Hanım <em>ve</em> Aslan Bey</h1>
-  </header>
-
-  <main>
-    <article>
-      <h2>Bölüm 19: Psiko</h2>
-      <video controls playsinline preload="metadata" poster="bolum19.jpg?v=2" src="bolum19.mp4?v=2"></video>
-    </article>
-    <article>
-      <h2>Bölüm 18: Denemeler</h2>
-      <video controls playsinline preload="metadata" poster="bolum18.jpg" src="bolum18.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 17: Bakır</h2>
-      <video controls playsinline preload="metadata" poster="bolum17.jpg" src="bolum17.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 16: İyi Geceler 4</h2>
-      <video controls playsinline preload="metadata" poster="bolum16.jpg" src="bolum16.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 15: İyi Geceler 3</h2>
-      <video controls playsinline preload="metadata" poster="bolum15.jpg" src="bolum15.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 14: Çöpçatan</h2>
-      <video controls playsinline preload="metadata" poster="bolum14.jpg?v=2" src="bolum14.mp4?v=2"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 13: Kreş</h2>
-      <video controls playsinline preload="metadata" poster="bolum13.jpg?v=4" src="bolum13.mp4?v=4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 12: Küçük Cadı</h2>
-      <video controls playsinline preload="metadata" poster="bolum12.jpg" src="bolum12.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 11: İyi Geceler 2</h2>
-      <video controls playsinline preload="metadata" poster="bolum11.jpg" src="bolum11.mp4?v=3"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 10: Öküzün Selamı Var</h2>
-      <video controls playsinline preload="metadata" poster="bolum10.jpg" src="bolum10.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 9: Kardan Kedi</h2>
-      <video controls playsinline preload="metadata" poster="bolum9.jpg" src="bolum9.mp4"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 8: İyi Geceler</h2>
-      <video controls playsinline preload="metadata" poster="bolum8.jpg?v=sd" src="bolum8.mp4?v=sd"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 7: Ticarethane</h2>
-      <video controls playsinline preload="metadata" poster="bolum7.jpg?v=2" src="bolum7.mp4?v=2"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 6 · Ekstra: Öküzün Arkadaşları</h2>
-      <video controls playsinline preload="metadata" poster="bolum6_ekstra.jpg?v=30" src="bolum6_ekstra.mp4?v=30"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 6: Şeker Kız</h2>
-      <video controls playsinline preload="metadata" poster="bolum6.jpg?v=sd" src="bolum6.mp4?v=sd"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 5: Karşı Masa</h2>
-      <video controls playsinline preload="metadata" poster="bolum5.jpg?v=sd" src="bolum5.mp4?v=sd"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 4: Çalışma Hayatı</h2>
-      <video controls playsinline preload="metadata" poster="bolum4.jpg?v=sd" src="bolum4.mp4?v=sd"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 3: Öğle Yemeği</h2>
-      <video controls playsinline preload="metadata" poster="bolum3.jpg?v=sd" src="bolum3.mp4?v=sd"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 2: Kelime Dersi</h2>
-      <video controls playsinline preload="metadata" poster="bolum2.jpg?v=sd" src="bolum2.mp4?v=sd"></video>
-    </article>
-
-    <article>
-      <h2>Bölüm 1: Çakal Ormanı</h2>
-      <video controls playsinline preload="metadata" poster="bolum1.jpg?v=sd" src="bolum1.mp4?v=sd"></video>
-    </article>
-
+    <p>Her zaman mutlu olmanı dilerim, sonsuz sevgi ve saygıyla.</p>
   </main>
-  <section>
-    <h2 class="sec">Özet Geç Peach</h2>
-    <article>
-      <h2>Bülten · 29 Kasım 2026</h2>
-      <video controls playsinline preload="metadata" poster="ozet_gec_peach_29kasim_v4.jpg" src="ozet_gec_peach_29kasim_v4.mp4"></video>
-    </article>
-  </section>
-
-  <footer>Yeni bölümler yakında. ♛</footer>
-</div>
 <script>
-/* İzlenme bildirimi: bir video ilk kez oynatıldığında ntfy.sh üzerinden telefona bildirim gönderir.
-   Kendi cihazını susturmak için siteyi bir kez ?ben=1 ile aç (geri açmak için ?ben=0). */
+/* Not açıldığında ntfy.sh üzerinden bildirim gönderir. Kendi cihazını susturmak için ?ben=1 (geri açmak için ?ben=0). */
 (function () {
   var TOPIC = 'kh-ab-fc82202a6af3ebbc';
   try {
     var q = new URLSearchParams(location.search);
     if (q.get('ben') === '1') localStorage.setItem('kh_sessiz', '1');
     if (q.get('ben') === '0') localStorage.removeItem('kh_sessiz');
+    if (localStorage.getItem('kh_sessiz') === '1') return;
   } catch (e) {}
-  function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1'; } catch (e) { return false; } }
-  function bildir(baslik) {
-    if (sessiz()) return;
-    var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
-    var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent('▶ İzleniyor') +
-      '&message=' + encodeURIComponent(baslik + ' · ' + cihaz) + '&tags=tv';
-    try { fetch(url, { mode: 'no-cors', keepalive: true }); } catch (e) { new Image().src = url; }
-  }
-  document.querySelectorAll('video').forEach(function (v) {
-    var h = v.closest('article') && v.closest('article').querySelector('h2');
-    var baslik = h ? h.textContent.trim() : (v.getAttribute('src') || 'Video');
-    var gonderildi = false;
-    v.addEventListener('play', function () { if (!gonderildi) { gonderildi = true; bildir(baslik); } });
-    v.addEventListener('ended', function () { gonderildi = false; });
-  });
+  var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
+  var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent('♛ Not açıldı') + '&message=' + encodeURIComponent(cihaz) + '&tags=crown';
+  try { fetch(url, { mode: 'no-cors', keepalive: true }); } catch (e) { new Image().src = url; }
 })();
 </script>
 </body>
