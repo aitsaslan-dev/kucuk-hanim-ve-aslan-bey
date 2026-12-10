@@ -190,13 +190,14 @@ body.locked{overflow:hidden}
     if (q.get('ben') === '0') localStorage.removeItem('kh_sessiz');
   } catch (e) {}
   function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1'; } catch (e) { return false; } }
-  function bildir(baslik) {
+  function bildir(baslik, ust, etiket) {
     if (sessiz()) return;
     var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
-    var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent('▶ İzleniyor') +
-      '&message=' + encodeURIComponent(baslik + ' · ' + cihaz) + '&tags=tv';
+    var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent(ust || '▶ İzleniyor') +
+      '&message=' + encodeURIComponent(baslik + ' · ' + cihaz) + '&tags=' + (etiket || 'tv');
     try { fetch(url, { mode: 'no-cors', keepalive: true }); } catch (e) { new Image().src = url; }
   }
+  window.khBildir = bildir;
   document.querySelectorAll('video').forEach(function (v) {
     var h = v.closest('article') && v.closest('article').querySelector('h2');
     var baslik = h ? h.textContent.trim() : (v.getAttribute('src') || 'Video');
@@ -209,6 +210,7 @@ body.locked{overflow:hidden}
 <script>
 (() => {
   const n = document.getElementById('note');
+  if (window.khBildir) window.khBildir('Giriş notu açıldı', '👑 Not görüldü', 'crown');
   const close = () => { n.classList.add('hide'); document.body.classList.remove('locked'); setTimeout(() => n.remove(), 500); document.removeEventListener('keydown', esc); };
   const esc = e => { if (e.key === 'Escape') close(); };
   n.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
