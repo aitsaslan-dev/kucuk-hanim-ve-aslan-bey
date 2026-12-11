@@ -55,6 +55,7 @@ footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .yform input:focus,.yform textarea:focus{outline:none;border-color:var(--acc)}
 .yform button{justify-self:start;font:800 16px Nunito,system-ui,sans-serif;color:#1a0f22;background:#e8a93a;border:0;border-radius:999px;padding:10px 22px;min-height:44px;cursor:pointer}
 .yform button:disabled{opacity:.6;cursor:default}
+.ynot{font-size:13px;color:var(--mute);margin:2px 0 0}
 .ydurum{font-size:14px;color:var(--mute);min-height:1.2em;margin:0}
 .msg{position:relative;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:18px;padding:clamp(18px,3.4vw,28px);margin:32px 0 0}
 .msg .when{color:var(--mute);font-size:14px;margin:0 0 6px}
@@ -104,7 +105,7 @@ body.locked{overflow:hidden}
     </section>
     <article>
       <h2>Bölüm 22: Eksik Bir Gün</h2>
-      <video controls playsinline preload="metadata" poster="bolum22.jpg" src="bolum22.mp4"></video>
+      <video controls playsinline preload="metadata" poster="bolum22.jpg?v=2" src="bolum22.mp4?v=2"></video>
     </article>
     <article>
       <h2>Bölüm 21: Nazlı Hanım</h2>
@@ -290,7 +291,8 @@ body.locked{overflow:hidden}
   function ciz(k) {
     var e = ekranlar[k]; if (!e) return;
     e.sayi.textContent = veri.begeni[k] || 0;
-    var ys = (veri.yorum[k] || []).slice().sort(function (a, b) { return b.zaman - a.zaman; });
+    var sinir = Date.now() / 1000 - 86400;
+    var ys = (veri.yorum[k] || []).filter(function (y) { return y.zaman >= sinir; }).sort(function (a, b) { return b.zaman - a.zaman; });
     e.ozet.textContent = '💬 Yorumlar (' + ys.length + ') · Yorum yap';
     e.liste.textContent = '';
     ys.forEach(function (y) {
@@ -322,6 +324,7 @@ body.locked{overflow:hidden}
     var gbtn = el('button', null, 'Gönder'); gbtn.type = 'submit';
     var durum = el('p', 'ydurum'); durum.setAttribute('role', 'status');
     form.appendChild(ad); form.appendChild(metin); form.appendChild(gbtn); form.appendChild(durum);
+    form.appendChild(el('p', 'ynot', '⏳ Yorumlar 24 saat sonra kendiliğinden silinir.'));
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var mt = metin.value.trim(); if (!mt) { durum.textContent = 'Önce bir şey yaz 🙂'; return; }

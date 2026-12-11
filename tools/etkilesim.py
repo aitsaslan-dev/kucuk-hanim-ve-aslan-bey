@@ -1,10 +1,11 @@
 """ntfy'deki beğeni ve yorum mesajlarını data/etkilesim.json dosyasına işler.
 GitHub Actions her 10 dakikada bir çalıştırır. ntfy mesajları 12 saat tutar; bu dosya kalıcı kayıttır."""
-import json, re, sys, urllib.request
+import json, re, sys, time, urllib.request
 
 TOPIC = 'kh-ab-veri-27b994745f0ea81e'
 PATH = 'data/etkilesim.json'
 KEY = re.compile(r'^[a-z0-9_-]{1,40}$')
+OMUR = 24 * 3600  # yorumlar 24 saat sonra silinir
 
 
 def uygula(d, m):
@@ -47,6 +48,15 @@ def main():
             d['son_zaman'], d['son_idler'] = m['time'], []
         d['son_idler'].append(m['id'])
         degisti = True
+    sinir = time.time() - OMUR
+    for v in list(d['yorum']):
+        kalan = [y for y in d['yorum'][v] if y['zaman'] >= sinir]
+        if len(kalan) != len(d['yorum'][v]):
+            degisti = True
+        if kalan:
+            d['yorum'][v] = kalan
+        else:
+            del d['yorum'][v]
     if degisti:
         json.dump(d, open(PATH, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('yeni mesaj:', sum(1 for _ in msgs), 'değişti:', degisti)
