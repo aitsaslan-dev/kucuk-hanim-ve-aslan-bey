@@ -240,9 +240,10 @@ body.locked{overflow:hidden}
     if (q.get('ben') === '0') localStorage.removeItem('kh_sessiz');
   } catch (e) {}
   function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1'; } catch (e) { return false; } }
-  function bildir(baslik, ust, etiket) {
-    if (sessiz()) return;
-    var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
+  function bildir(baslik, ust, etiket, herZaman) {
+    var ben = sessiz();
+    if (ben && !herZaman) return;
+    var cihaz = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar') + (ben ? ' (senin cihazın)' : '');
     var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent(ust || '▶ İzleniyor') +
       '&message=' + encodeURIComponent(baslik + ' · ' + cihaz) + '&tags=' + (etiket || 'tv');
     try { fetch(url, { mode: 'no-cors', keepalive: true }); } catch (e) { new Image().src = url; }
@@ -318,7 +319,7 @@ body.locked{overflow:hidden}
       btn.classList.add('oldu'); yazi.textContent = 'Beğenildi'; btn.setAttribute('aria-pressed', 'true');
       veri.begeni[k] = (veri.begeni[k] || 0) + 1; sayi.textContent = veri.begeni[k];
       gonder({ t: 'b', v: k });
-      if (window.khBildir) window.khBildir(baslik(v), '❤️ Beğenildi', 'heart');
+      if (window.khBildir) window.khBildir(baslik(v), '❤️ Beğenildi', 'heart', true);
     });
     var det = el('details', 'yorumlar'), ozet = el('summary', null, '💬 Yorumlar (0) · Yorum yap');
     var liste = el('ul', 'yliste'), bos = el('p', 'ybos', 'Henüz yorum yok. İlk yorumu sen yaz.');
@@ -337,7 +338,7 @@ body.locked{overflow:hidden}
       (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + Date.now(), ad: isim, metin: mt, zaman: Date.now() / 1000 });
       ciz(k); metin.value = ''; durum.textContent = 'Yorumun gönderildi ✓';
       gbtn.disabled = true; setTimeout(function () { gbtn.disabled = false; }, 4000);
-      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + ': ' + mt.slice(0, 120), '💬 Yeni yorum', 'speech_balloon');
+      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + ': ' + mt.slice(0, 120), '💬 Yeni yorum', 'speech_balloon', true);
     });
     det.appendChild(ozet); det.appendChild(liste); det.appendChild(bos); det.appendChild(form);
     kutu.appendChild(btn); kutu.appendChild(det);
