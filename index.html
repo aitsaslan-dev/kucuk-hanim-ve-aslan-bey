@@ -31,6 +31,31 @@ article p{margin:16px 0 0}
 .cast ul{margin:16px 0 0;padding-left:20px}.cast li{margin:6px 0}
 footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .sec{font-family:"Playfair Display",Georgia,serif;font-size:clamp(30px,6vw,42px);line-height:1.05;margin:48px 0 0;padding-top:28px;border-top:1px solid var(--line);text-align:center;color:var(--acc)}
+.etk{margin-top:14px}
+.begen{display:inline-flex;align-items:center;gap:8px;font:800 16px Nunito,system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.begen .kalp{color:#e0446a;font-size:19px;line-height:1;transition:transform .25s}
+.begen:hover{border-color:#e0446a}
+.begen.oldu{background:#e0446a;border-color:#e0446a;color:#fff;cursor:default}
+.begen.oldu .kalp{color:#fff;transform:scale(1.25)}
+.begen:focus-visible,.yorumlar summary:focus-visible,.yform button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.yorumlar{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.yorumlar summary{cursor:pointer;font-weight:800;color:var(--mute);min-height:44px;display:flex;align-items:center;list-style:none}
+.yorumlar summary::-webkit-details-marker{display:none}
+.yorumlar[open] summary{color:var(--ink)}
+.yliste{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:10px}
+.yliste li{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.yliste .ust{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.yliste .ad{font-weight:800}
+.yliste .zm{color:var(--mute)}
+.yliste p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ybos{color:var(--mute);margin:4px 0 12px}
+.yform{display:grid;gap:8px}
+.yform input,.yform textarea{font:16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;box-sizing:border-box}
+.yform textarea{min-height:84px;resize:vertical}
+.yform input:focus,.yform textarea:focus{outline:none;border-color:var(--acc)}
+.yform button{justify-self:start;font:800 16px Nunito,system-ui,sans-serif;color:#1a0f22;background:#e8a93a;border:0;border-radius:999px;padding:10px 22px;min-height:44px;cursor:pointer}
+.yform button:disabled{opacity:.6;cursor:default}
+.ydurum{font-size:14px;color:var(--mute);min-height:1.2em;margin:0}
 .msg{position:relative;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:18px;padding:clamp(18px,3.4vw,28px);margin:32px 0 0}
 .msg .when{color:var(--mute);font-size:14px;margin:0 0 6px}
 .msg p.text{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(19px,4.4vw,23px);line-height:1.55;margin:0;text-wrap:pretty}
@@ -232,6 +257,97 @@ body.locked{overflow:hidden}
   n.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
   document.addEventListener('keydown', esc);
   n.querySelector('.note-go').focus();
+})();
+</script>
+<script>
+/* Beğeni + misafir yorumları. Gönderimler ntfy.sh'ye gider; GitHub Actions 10 dakikada bir data/etkilesim.json'a işler.
+   Sayfa, kalıcı dosya + son 12 saatte ntfy'ye düşenleri birleştirerek gösterir. Her sayfa yüklemesinde her videoya bir beğeni hakkı. */
+(function () {
+  var VERI = 'kh-ab-veri-27b994745f0ea81e';
+  var NTFY = 'https://ntfy.sh/' + VERI;
+  var KEY = /^[a-z0-9_-]{1,40}$/;
+  var veri = { begeni: {}, yorum: {} }, ekranlar = {};
+  function anahtar(v) { var s = (v.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '').toLowerCase(); return KEY.test(s) ? s : null; }
+  function baslik(v) { var h = v.closest('article') && v.closest('article').querySelector('h2'); return h ? h.textContent.trim() : 'Video'; }
+  function zamanYaz(sn) {
+    var f = Math.max(0, Date.now() / 1000 - sn);
+    if (f < 60) return 'az önce'; if (f < 3600) return Math.floor(f / 60) + ' dk önce'; if (f < 86400) return Math.floor(f / 3600) + ' sa önce';
+    return new Date(sn * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function gonder(obj) { try { fetch(NTFY, { method: 'POST', body: JSON.stringify(obj), mode: 'no-cors', keepalive: true }); } catch (e) {} }
+  function uygula(m) {
+    var b; try { b = JSON.parse(m.message); } catch (e) { return; }
+    if (!b || !KEY.test(String(b.v || ''))) return;
+    if (b.t === 'b') veri.begeni[b.v] = (veri.begeni[b.v] || 0) + 1;
+    if (b.t === 'y') { var mt = String(b.m || '').trim().slice(0, 500); if (!mt) return;
+      (veri.yorum[b.v] = veri.yorum[b.v] || []).push({ id: m.id, ad: String(b.n || '').trim().slice(0, 30) || 'Misafir', metin: mt, zaman: m.time }); }
+  }
+  function ciz(k) {
+    var e = ekranlar[k]; if (!e) return;
+    e.sayi.textContent = veri.begeni[k] || 0;
+    var ys = (veri.yorum[k] || []).slice().sort(function (a, b) { return b.zaman - a.zaman; });
+    e.ozet.textContent = '💬 Yorumlar (' + ys.length + ') · Yorum yap';
+    e.liste.textContent = '';
+    ys.forEach(function (y) {
+      var li = el('li'), ust = el('div', 'ust'); ust.appendChild(el('span', 'ad', y.ad)); ust.appendChild(el('span', 'zm', zamanYaz(y.zaman)));
+      li.appendChild(ust); li.appendChild(el('p', null, y.metin)); e.liste.appendChild(li);
+    });
+    e.bos.hidden = ys.length > 0;
+  }
+  document.querySelectorAll('video').forEach(function (v) {
+    var k = anahtar(v); if (!k || ekranlar[k]) return;
+    var kutu = el('div', 'etk');
+    var btn = el('button', 'begen'); btn.type = 'button';
+    var kalp = el('span', 'kalp', '♥'); kalp.setAttribute('aria-hidden', 'true');
+    var yazi = el('span', null, 'Beğen'), sayi = el('span', 'sayi', '0');
+    btn.appendChild(kalp); btn.appendChild(yazi); btn.appendChild(sayi);
+    btn.setAttribute('aria-label', baslik(v) + ' videosunu beğen');
+    btn.addEventListener('click', function () {
+      if (btn.classList.contains('oldu')) return;
+      btn.classList.add('oldu'); yazi.textContent = 'Beğenildi'; btn.setAttribute('aria-pressed', 'true');
+      veri.begeni[k] = (veri.begeni[k] || 0) + 1; sayi.textContent = veri.begeni[k];
+      gonder({ t: 'b', v: k });
+      if (window.khBildir) window.khBildir(baslik(v), '❤️ Beğenildi', 'heart');
+    });
+    var det = el('details', 'yorumlar'), ozet = el('summary', null, '💬 Yorumlar (0) · Yorum yap');
+    var liste = el('ul', 'yliste'), bos = el('p', 'ybos', 'Henüz yorum yok. İlk yorumu sen yaz.');
+    var form = el('form', 'yform');
+    var ad = el('input'); ad.type = 'text'; ad.maxLength = 30; ad.placeholder = 'Misafir'; ad.setAttribute('aria-label', 'Adın (boş bırakırsan Misafir)');
+    var metin = el('textarea'); metin.maxLength = 500; metin.placeholder = 'Yorumunu yaz…'; metin.required = true; metin.setAttribute('aria-label', 'Yorum');
+    var gbtn = el('button', null, 'Gönder'); gbtn.type = 'submit';
+    var durum = el('p', 'ydurum'); durum.setAttribute('role', 'status');
+    form.appendChild(ad); form.appendChild(metin); form.appendChild(gbtn); form.appendChild(durum);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var mt = metin.value.trim(); if (!mt) { durum.textContent = 'Önce bir şey yaz 🙂'; return; }
+      var isim = ad.value.trim() || 'Misafir';
+      gonder({ t: 'y', v: k, n: isim, m: mt });
+      (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + Date.now(), ad: isim, metin: mt, zaman: Date.now() / 1000 });
+      ciz(k); metin.value = ''; durum.textContent = 'Yorumun gönderildi ✓';
+      gbtn.disabled = true; setTimeout(function () { gbtn.disabled = false; }, 4000);
+      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + ': ' + mt.slice(0, 120), '💬 Yeni yorum', 'speech_balloon');
+    });
+    det.appendChild(ozet); det.appendChild(liste); det.appendChild(bos); det.appendChild(form);
+    kutu.appendChild(btn); kutu.appendChild(det);
+    v.insertAdjacentElement('afterend', kutu);
+    ekranlar[k] = { sayi: sayi, ozet: ozet, liste: liste, bos: bos };
+  });
+  fetch('data/etkilesim.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
+    var temel = { begeni: d.begeni || {}, yorum: d.yorum || {} };
+    var sonZ = d.son_zaman || 0, sonI = d.son_idler || [];
+    Object.keys(temel.begeni).forEach(function (k) { veri.begeni[k] = (veri.begeni[k] || 0) + temel.begeni[k]; });
+    Object.keys(temel.yorum).forEach(function (k) { veri.yorum[k] = temel.yorum[k].concat(veri.yorum[k] || []); });
+    Object.keys(ekranlar).forEach(ciz);
+    return fetch(NTFY + '/json?poll=1&since=' + (sonZ || 'all')).then(function (r) { return r.text(); }).then(function (txt) {
+      txt.split('\n').forEach(function (l) {
+        if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
+        if (m.event !== 'message' || m.time < sonZ || (m.time === sonZ && sonI.indexOf(m.id) >= 0)) return;
+        uygula(m);
+      });
+      Object.keys(ekranlar).forEach(ciz);
+    });
+  }).catch(function () { Object.keys(ekranlar).forEach(ciz); });
 })();
 </script>
 </body>
