@@ -34,6 +34,7 @@ footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .msg{position:relative;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:18px;padding:clamp(18px,3.4vw,28px);margin:32px 0 0}
 .msg .when{color:var(--mute);font-size:14px;margin:0 0 6px}
 .msg p.text{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(19px,4.4vw,23px);line-height:1.55;margin:0;text-wrap:pretty}
+.msg figure{margin:18px 0 0}.msg figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
 .msg .sig{color:var(--gold);font-size:22px;margin:10px 0 0;text-align:right}
 .note{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 600px at 50% 30%,#3b2350 0%,#140f1c 70%);transition:opacity .45s ease}
 .note.hide{opacity:0;pointer-events:none}
@@ -65,8 +66,14 @@ body.locked{overflow:hidden}
   </header>
 
   <main>
-    <section class="msg" aria-label="Not">
-      <p class="when">11 Aralık</p>
+    <section class="msg" aria-label="Akşam notu">
+      <p class="when">11 Aralık · akşam</p>
+      <p class="text">Görmem gereken bi yerdi.. Seni gördüm, iyi geldi.. PC'nin şarjı bittiği için de konuşamadık.. İyi akşamlar, iyi geceler Küçük Hanım..</p>
+      <figure><img src="ani-dikiz-aynasi.jpg" alt="Gün batımında arabada, dikiz aynasında gülümseyen taçlı Küçük Hanım ve onu izleyen Koca Ayı" loading="lazy" width="1280" height="720"></figure>
+      <p class="sig" aria-hidden="true">♛</p>
+    </section>
+    <section class="msg" aria-label="Sabah notu">
+      <p class="when">11 Aralık · sabah</p>
       <p class="text">Günaydın, Cisco'ya giremiyorum, yazamadım sana. Nasılsın, umarım iyisindir.. Bugün izinliyim, gece boyu acildeydim.. Eğer görecek olursan 6'dan önce mutlaka yazacağım.</p>
       <p class="sig" aria-hidden="true">♛</p>
     </section>
