@@ -31,6 +31,10 @@ article p{margin:16px 0 0}
 .cast ul{margin:16px 0 0;padding-left:20px}.cast li{margin:6px 0}
 footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .sec{font-family:"Playfair Display",Georgia,serif;font-size:clamp(30px,6vw,42px);line-height:1.05;margin:48px 0 0;padding-top:28px;border-top:1px solid var(--line);text-align:center;color:var(--acc)}
+.msg{position:relative;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:18px;padding:clamp(18px,3.4vw,28px);margin:32px 0 0}
+.msg .when{color:var(--mute);font-size:14px;margin:0 0 6px}
+.msg p.text{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(19px,4.4vw,23px);line-height:1.55;margin:0;text-wrap:pretty}
+.msg .sig{color:var(--gold);font-size:22px;margin:10px 0 0;text-align:right}
 .note{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 600px at 50% 30%,#3b2350 0%,#140f1c 70%);transition:opacity .45s ease}
 .note.hide{opacity:0;pointer-events:none}
 .note-card{position:relative;max-width:520px;width:100%;text-align:center;background:#1d1628;border:1px solid #4a3560;border-radius:22px;padding:clamp(34px,7vw,52px) clamp(22px,5vw,40px) 30px;box-shadow:0 30px 80px -30px #000;color:#f3e8da}
@@ -61,6 +65,11 @@ body.locked{overflow:hidden}
   </header>
 
   <main>
+    <section class="msg" aria-label="Not">
+      <p class="when">11 Aralık</p>
+      <p class="text">Günaydın, Cisco'ya giremiyorum, yazamadım sana. Nasılsın, umarım iyisindir.. Bugün izinliyim, gece boyu acildeydim.. Eğer görecek olursan 6'dan önce mutlaka yazacağım.</p>
+      <p class="sig" aria-hidden="true">♛</p>
+    </section>
     <article>
       <h2>Bölüm 21: Nazlı Hanım</h2>
       <video controls playsinline preload="metadata" poster="bolum21.jpg" src="bolum21.mp4"></video>
