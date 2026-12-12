@@ -351,5 +351,165 @@ body.locked{overflow:hidden}
   }).catch(function () { Object.keys(ekranlar).forEach(ciz); });
 })();
 </script>
+<style>
+.sb-ac{position:fixed;right:16px;bottom:16px;z-index:40;display:inline-flex;align-items:center;gap:8px;font:800 16px Nunito,system-ui,sans-serif;color:#1a0f22;background:#e8a93a;border:0;border-radius:999px;padding:12px 18px;min-height:48px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);cursor:pointer}
+.sb-ac:hover{background:#f2bb52}
+.sb-ac:focus-visible,.sb-panel button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.sb-rozet{min-width:22px;height:22px;border-radius:11px;background:#e0446a;color:#fff;font-size:13px;display:inline-grid;place-items:center;padding:0 6px}
+.sb-panel{position:fixed;right:16px;bottom:16px;z-index:45;width:min(400px,calc(100vw - 32px));height:min(600px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px -30px rgba(0,0,0,.6);overflow:hidden}
+.sb-panel[hidden],.sb-ac[hidden],.sb-panel [hidden],.sb-ac [hidden]{display:none!important}
+@media (max-width:560px){.sb-panel{right:0;bottom:0;width:100vw;height:88dvh;border-radius:22px 22px 0 0}}
+.sb-ust{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line)}
+.sb-ust .sb-baslik{flex:1;min-width:0}
+.sb-ust b{display:block;font-size:17px}
+.sb-durum{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sb-nokta{width:9px;height:9px;border-radius:50%;background:#9a8aa8}
+.sb-nokta.on{background:#2fbf6a;box-shadow:0 0 0 3px rgba(47,191,106,.2)}
+.sb-kucuk{font:700 13px Nunito,system-ui,sans-serif;color:var(--mute);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.sb-kapat{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:24px;cursor:pointer}
+.sb-kapat:hover{background:var(--line);color:var(--ink)}
+.sb-giris{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center}
+.sb-giris p{color:var(--mute);margin:0 0 6px}
+.sb-giris button{width:100%;max-width:260px;font:800 18px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:16px;min-height:56px;cursor:pointer}
+.sb-giris button:hover{border-color:var(--acc)}
+.sb-liste{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sb-bos{margin:auto;color:var(--mute);text-align:center;font-size:15px;max-width:260px}
+.sb-msj{max-width:80%;padding:9px 13px;border-radius:16px;background:var(--bg);border:1px solid var(--line);align-self:flex-start}
+.sb-msj.ben{align-self:flex-end;background:#e8a93a;border-color:#e8a93a;color:#1a0f22}
+.sb-msj p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.4}
+.sb-msj small{display:block;font-size:11.5px;opacity:.7;margin-top:3px}
+.sb-yaziyor{font-size:13px;color:var(--mute);padding:0 16px;min-height:18px}
+.sb-not{font-size:12px;color:var(--mute);padding:0 16px 4px;text-align:center}
+.sb-form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.sb-form textarea{flex:1;font:16px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;resize:none;height:46px;max-height:120px}
+.sb-form textarea:focus{outline:none;border-color:var(--acc)}
+.sb-form button{font:800 16px Nunito,system-ui,sans-serif;color:#1a0f22;background:#e8a93a;border:0;border-radius:14px;padding:0 16px;min-height:46px;cursor:pointer}
+.sb-form button:disabled{opacity:.55;cursor:default}
+</style>
+<script>
+/* Konuşma paneli: KucukHanim ve Ayi şifresiz girer. Mesajlar ntfy.sh üzerinden anında gider;
+   GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, en fazla son 10 mesaj görünür. */
+(function () {
+  var SOHBET = 'https://ntfy.sh/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.sh/kh-ab-durum-23ebacd28e5436f3';
+  var KISI = { KucukHanim: { ad: 'Küçük Hanım', ikon: '👑' }, Ayi: { ad: 'Ayı', ikon: '🐻' } };
+  var OMUR = 86400, SAYI = 10;
+  var mesajlar = {}, ben = null, oSon = 0, oYaziyor = 0, kanal = null, durumKanal = null, nabiz = null, acik = false;
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function diger() { return ben === 'Ayi' ? 'KucukHanim' : 'Ayi'; }
+  function gonder(url, obj) { try { fetch(url, { method: 'POST', body: JSON.stringify(obj), mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (e) {} }
+  function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function ekle(id, k, m, c, zaman) {
+    if (!KISI[k] || !m) return false;
+    var anahtar = c || id; if (mesajlar[anahtar]) { if (!mesajlar[anahtar].kalici && id) mesajlar[anahtar].id = id; return false; }
+    mesajlar[anahtar] = { id: id, k: k, m: String(m).slice(0, 1000), zaman: zaman }; return true;
+  }
+  function gorunen() {
+    var sinir = Date.now() / 1000 - OMUR;
+    return Object.keys(mesajlar).map(function (x) { return mesajlar[x]; }).filter(function (x) { return x.zaman >= sinir; })
+      .sort(function (a, b) { return a.zaman - b.zaman; }).slice(-SAYI);
+  }
+  function ntfyMesaj(m) { var b; try { b = JSON.parse(m.message); } catch (e) { return false; } return b && ekle(m.id, b.k, String(b.m || '').trim(), b.c, m.time); }
+
+  // ---- arayüz ----
+  var ac = el('button', 'sb-ac'); ac.type = 'button'; ac.setAttribute('aria-label', 'Konuşma panelini aç');
+  ac.appendChild(el('span', null, '💬 Sohbet')); var rozet = el('span', 'sb-rozet'); rozet.hidden = true; ac.appendChild(rozet);
+  var panel = el('section', 'sb-panel'); panel.hidden = true; panel.setAttribute('aria-label', 'Konuşma paneli');
+  var ust = el('div', 'sb-ust'), bas = el('div', 'sb-baslik'), baslik = el('b', null, 'Sohbet'), durum = el('div', 'sb-durum');
+  var nokta = el('span', 'sb-nokta'), durumYazi = el('span', null, ''); durum.appendChild(nokta); durum.appendChild(durumYazi);
+  bas.appendChild(baslik); bas.appendChild(durum);
+  var cikis = el('button', 'sb-kucuk', 'Çıkış'); cikis.type = 'button';
+  var kapat = el('button', 'sb-kapat', '×'); kapat.type = 'button'; kapat.setAttribute('aria-label', 'Paneli kapat');
+  ust.appendChild(bas); ust.appendChild(cikis); ust.appendChild(kapat);
+  var giris = el('div', 'sb-giris'); giris.appendChild(el('p', null, 'Kim olarak gireceksin?'));
+  Object.keys(KISI).forEach(function (k) { var b = el('button', null, KISI[k].ikon + ' ' + k); b.type = 'button'; b.addEventListener('click', function () { girisYap(k); }); giris.appendChild(b); });
+  var liste = el('div', 'sb-liste'); liste.setAttribute('role', 'log'); liste.setAttribute('aria-live', 'polite');
+  var yaziyor = el('div', 'sb-yaziyor');
+  var not = el('div', 'sb-not', '⏳ Mesajlar 24 saat sonra kaybolur · en fazla son 10 mesaj görünür');
+  var form = el('form', 'sb-form'), girdi = el('textarea'), yolla = el('button', null, 'Gönder');
+  girdi.maxLength = 1000; girdi.rows = 1; girdi.placeholder = 'Mesaj yaz…'; girdi.setAttribute('aria-label', 'Mesaj'); yolla.type = 'submit';
+  form.appendChild(girdi); form.appendChild(yolla);
+  [ust, giris, liste, yaziyor, not, form].forEach(function (x) { panel.appendChild(x); });
+  document.body.appendChild(ac); document.body.appendChild(panel);
+
+  function ciz() {
+    var g = gorunen(), altta = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
+    liste.textContent = '';
+    if (!g.length) liste.appendChild(el('p', 'sb-bos', 'Henüz mesaj yok. Çevrim dışı olsa bile mesaj bırakabilirsin, girdiğinde görecek.'));
+    g.forEach(function (x) {
+      var d = el('div', 'sb-msj' + (x.k === ben ? ' ben' : '')); d.appendChild(el('p', null, x.m));
+      d.appendChild(el('small', null, (x.k === ben ? '' : KISI[x.k].ad + ' · ') + saat(x.zaman))); liste.appendChild(d);
+    });
+    if (altta || acik) liste.scrollTop = liste.scrollHeight;
+    // okunmamış rozet
+    var okundu = +(ls('sb-okundu-' + ben) || 0), yeni = ben ? g.filter(function (x) { return x.k !== ben && x.zaman > okundu; }).length : 0;
+    if (acik && ben) { var son = g.length ? g[g.length - 1].zaman : 0; if (son > okundu) ls('sb-okundu-' + ben, String(son)); yeni = 0; }
+    rozet.hidden = !yeni; rozet.textContent = yeni;
+  }
+  function durumCiz() {
+    if (!ben) return;
+    var o = KISI[diger()], simdi = Date.now() / 1000, cevrim = simdi - oSon < 70;
+    baslik.textContent = o.ikon + ' ' + o.ad; nokta.className = 'sb-nokta' + (cevrim ? ' on' : '');
+    durumYazi.textContent = cevrim ? 'çevrim içi' : oSon ? 'son görülme ' + saat(oSon) : 'çevrim dışı';
+    yaziyor.textContent = simdi - oYaziyor < 5 ? o.ad + ' yazıyor…' : '';
+  }
+  function ekran() {
+    var g = !!ben; giris.hidden = g; liste.hidden = !g; form.hidden = !g; yaziyor.hidden = !g; not.hidden = !g; cikis.hidden = !g; durum.hidden = !g;
+    if (!g) baslik.textContent = 'Sohbet'; durumCiz(); ciz();
+  }
+  function girisYap(k) { ben = k; ls('sb-ben', k); ekran(); canliBasla(); setTimeout(function () { girdi.focus(); }, 50); }
+  cikis.addEventListener('click', function () { if (ben) gonder(DURUM, { k: ben, d: 'off' }); ben = null; ls('sb-ben', null); clearInterval(nabiz); nabiz = null; ekran(); });
+  ac.addEventListener('click', function () { acik = true; panel.hidden = false; ac.hidden = true; ekran(); if (ben) girdi.focus(); });
+  kapat.addEventListener('click', function () { acik = false; panel.hidden = true; ac.hidden = false; ac.focus(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && acik) kapat.click(); });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); var m = girdi.value.trim(); if (!m || !ben) return;
+    var c = Math.random().toString(36).slice(2, 12);
+    ekle(null, ben, m, c, Date.now() / 1000); gonder(SOHBET, { k: ben, m: m, c: c }); girdi.value = ''; ciz(); liste.scrollTop = liste.scrollHeight;
+    if (ben === 'KucukHanim' && window.khBildir) window.khBildir('Küçük Hanım: ' + m.slice(0, 140), '💌 Yeni mesaj', 'love_letter', true);
+    yolla.disabled = true; setTimeout(function () { yolla.disabled = false; }, 800);
+  });
+  girdi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  var sonYazma = 0;
+  girdi.addEventListener('input', function () { var s = Date.now(); if (ben && s - sonYazma > 3000) { sonYazma = s; fetch(DURUM + '?cache=no', { method: 'POST', body: JSON.stringify({ k: ben, d: 'typing' }), mode: 'no-cors' }).catch(function () {}); } });
+
+  // ---- canlı bağlantı ----
+  function nabizAt() { if (ben && document.visibilityState === 'visible') fetch(DURUM + '?cache=no', { method: 'POST', body: JSON.stringify({ k: ben, d: 'on' }), mode: 'no-cors' }).catch(function () {}); }
+  function canliBasla() {
+    if (!kanal && window.EventSource) {
+      kanal = new EventSource(SOHBET + '/sse');
+      kanal.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.event === 'message' && ntfyMesaj(m)) ciz(); };
+    }
+    if (ben && !durumKanal && window.EventSource) {
+      durumKanal = new EventSource(DURUM + '/sse');
+      durumKanal.onmessage = function (e) {
+        var m, b; try { m = JSON.parse(e.data); b = JSON.parse(m.message); } catch (x) { return; }
+        if (!b || b.k !== diger()) return;
+        if (b.d === 'on') { oSon = m.time; if (!oYaziyor) {} } else if (b.d === 'typing') { oSon = m.time; oYaziyor = m.time; } else if (b.d === 'off') { oSon = m.time - 120; oYaziyor = 0; }
+        durumCiz();
+      };
+    }
+    if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 25000); }
+  }
+  setInterval(durumCiz, 3000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') nabizAt(); else if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
+  window.addEventListener('pagehide', function () { if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
+
+  // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
+  ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null;
+  ekran();
+  fetch('data/sohbet.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
+    (d.mesajlar || []).forEach(function (x) { if (ekle(x.id, x.k, x.m, x.c, x.zaman)) mesajlar[x.c || x.id].kalici = true; });
+    var sonZ = d.son_zaman || 0, sonI = d.son_idler || [];
+    ciz();
+    return fetch(SOHBET + '/json?poll=1&since=' + (sonZ || 'all')).then(function (r) { return r.text(); }).then(function (t) {
+      t.split('\n').forEach(function (l) { var m; try { m = JSON.parse(l); } catch (x) { return; }
+        if (m.event === 'message' && !(m.time < sonZ || (m.time === sonZ && sonI.indexOf(m.id) >= 0))) ntfyMesaj(m); });
+      ciz();
+    });
+  }).catch(function () {}).then(function () { canliBasla(); });
+  setInterval(ciz, 60000);
+})();
+</script>
 </body>
 </html>

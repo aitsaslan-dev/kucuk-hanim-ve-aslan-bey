@@ -16,11 +16,11 @@ jobs:
       - run: python3 tools/etkilesim.py
       - name: Değişiklik varsa kaydet
         run: |
-          if ! git diff --quiet data/etkilesim.json; then
+          if ! git diff --quiet data/; then
             git config user.name "etkilesim-bot"
             git config user.email "etkilesim-bot@users.noreply.github.com"
-            git add data/etkilesim.json
-            git commit -m "Beğeni ve yorumlar güncellendi"
+            git add data/
+            git commit -m "Beğeni, yorum ve sohbet kaydı güncellendi"
             git pull --rebase origin main
             git push
           fi

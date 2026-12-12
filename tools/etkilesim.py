@@ -63,5 +63,44 @@ def main():
     return 0
 
 
+SOHBET_TOPIC = 'kh-ab-sohbet-fa3dba7cb31758c9'
+SOHBET_PATH = 'data/sohbet.json'
+KISILER = ('KucukHanim', 'Ayi')
+SOHBET_OMUR = 24 * 3600
+SOHBET_SAYI = 10
+
+
+def sohbet():
+    """Sohbet mesajlarını kalıcı dosyaya işler: en fazla son 10 mesaj, 24 saatten eskiler silinir."""
+    d = json.load(open(SOHBET_PATH, encoding='utf-8'))
+    since = str(d['son_zaman']) if d['son_zaman'] else 'all'
+    with urllib.request.urlopen(f'https://ntfy.sh/{SOHBET_TOPIC}/json?poll=1&since={since}', timeout=30) as r:
+        msgs = [json.loads(x) for x in r.read().decode('utf-8').splitlines() if x.strip()]
+    msgs = sorted((m for m in msgs if m.get('event') == 'message'), key=lambda m: (m['time'], m['id']))
+    eski, mevcut = set(d.get('son_idler', [])), {x['id'] for x in d['mesajlar']}
+    degisti = False
+    for m in msgs:
+        if m['time'] < d['son_zaman'] or (m['time'] == d['son_zaman'] and m['id'] in eski):
+            continue
+        try:
+            b = json.loads(m.get('message', ''))
+        except Exception:
+            b = None
+        if isinstance(b, dict) and b.get('k') in KISILER and str(b.get('m', '')).strip() and m['id'] not in mevcut:
+            d['mesajlar'].append({'id': m['id'], 'k': b['k'], 'm': str(b['m']).strip()[:1000], 'c': str(b.get('c', ''))[:20], 'zaman': m['time']})
+        if m['time'] > d['son_zaman']:
+            d['son_zaman'], d['son_idler'] = m['time'], []
+        d['son_idler'].append(m['id'])
+        degisti = True
+    sinir = time.time() - SOHBET_OMUR
+    kalan = sorted((x for x in d['mesajlar'] if x['zaman'] >= sinir), key=lambda x: x['zaman'])[-SOHBET_SAYI:]
+    if kalan != d['mesajlar']:
+        d['mesajlar'], degisti = kalan, True
+    if degisti:
+        json.dump(d, open(SOHBET_PATH, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('sohbet:', len(msgs), 'mesaj okundu, değişti:', degisti)
+
+
 if __name__ == '__main__':
-    sys.exit(main())
+    main()
+    sohbet()
