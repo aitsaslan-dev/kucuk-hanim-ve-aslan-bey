@@ -118,6 +118,7 @@ body.locked{overflow:hidden}
 (function () {
   var ROTA = [['Atina','🇬🇷'],['Roma','🇮🇹'],['Valletta','🇲🇹'],['Monte Carlo','🇲🇨'],['Paris','🇫🇷'],['Madrid','🇪🇸'],['Londra','🇬🇧'],['Dublin','🇮🇪'],['Reykjavik','🇮🇸'],['Fiyortlar','🇳🇴'],['Stockholm','🇸🇪'],['Laponya','🇫🇮'],['Kopenhag','🇩🇰'],['Amsterdam','🇳🇱'],['Brüksel','🇧🇪'],['Lüksemburg','🇱🇺'],['Berlin','🇩🇪'],['Alpler','🇨🇭'],['Viyana','🇦🇹'],['Prag','🇨🇿'],['Budapeşte','🇭🇺'],['Dubrovnik','🇭🇷'],['Madeira','🇵🇹'],['İstanbul','🇹🇷']];
   var HAZIR = [1];
+  var SURUM = { 1: 2 };
   var BAS = Date.UTC(2026, 11, 12, 21, 0, 0); // 13 Aralık 00:00 (UTC+3)
   var onizle = /[?&]onizle=1/.test(location.search);
   function acilis(n) { return BAS + (n - 1) * 3600000; }
@@ -128,7 +129,7 @@ body.locked{overflow:hidden}
   acilan.forEach(function (n) {
     var no = String(n).padStart(2, '0'), a = document.createElement('article'), h = document.createElement('h2'), v = document.createElement('video');
     h.textContent = 'Avrupa ' + n + '/24: ' + ROTA[n - 1][0] + ' ' + ROTA[n - 1][1];
-    v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.poster = 'avrupa/avrupa' + no + '.jpg'; v.setAttribute('src', 'avrupa/avrupa' + no + '.mp4');
+    v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.poster = 'avrupa/avrupa' + no + '.jpg?v=' + (SURUM[n] || 1); v.setAttribute('src', 'avrupa/avrupa' + no + '.mp4?v=' + (SURUM[n] || 1));
     a.appendChild(h); a.appendChild(v); liste.appendChild(a);
   });
   ROTA.forEach(function (r, i) { var li = document.createElement('li'); li.textContent = saat(i + 1) + ' ' + r[1] + ' ' + r[0]; if (acilan.indexOf(i + 1) >= 0) li.className = 'acik'; rota.appendChild(li); });
