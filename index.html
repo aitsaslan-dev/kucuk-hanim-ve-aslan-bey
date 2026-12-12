@@ -105,6 +105,11 @@ body.locked{overflow:hidden}
   </header>
 
   <main>
+    <section class="msg" aria-label="Not">
+      <p class="when">12 Aralık</p>
+      <p class="text">Burası bu hafta sonu biraz yoğun geçecek :)</p>
+      <p class="sig" aria-hidden="true">♛</p>
+    </section>
     <section class="avrupa" aria-labelledby="av-baslik">
       <h2 id="av-baslik">✈️ Küçük Hanım Avrupa'da</h2>
       <p class="av-alt">Pazar Eventi · 13 Aralık · her saat başı yeni bir ülke</p>
@@ -119,11 +124,12 @@ body.locked{overflow:hidden}
   var ROTA = [['Atina','🇬🇷'],['Roma','🇮🇹'],['Valletta','🇲🇹'],['Monte Carlo','🇲🇨'],['Paris','🇫🇷'],['Madrid','🇪🇸'],['Londra','🇬🇧'],['Dublin','🇮🇪'],['Reykjavik','🇮🇸'],['Fiyortlar','🇳🇴'],['Stockholm','🇸🇪'],['Laponya','🇫🇮'],['Kopenhag','🇩🇰'],['Amsterdam','🇳🇱'],['Brüksel','🇧🇪'],['Lüksemburg','🇱🇺'],['Berlin','🇩🇪'],['Alpler','🇨🇭'],['Viyana','🇦🇹'],['Prag','🇨🇿'],['Budapeşte','🇭🇺'],['Dubrovnik','🇭🇷'],['Madeira','🇵🇹'],['İstanbul','🇹🇷']];
   var HAZIR = [1];
   var SURUM = { 1: 2 };
+  var ERKEN = [1]; // saatinden önce açılanlar (Atina 12 Aralık'ta paylaşıldı)
   var BAS = Date.UTC(2026, 11, 12, 21, 0, 0); // 13 Aralık 00:00 (UTC+3)
   var onizle = /[?&]onizle=1/.test(location.search);
   function acilis(n) { return BAS + (n - 1) * 3600000; }
   function saat(n) { return String(n - 1).padStart(2, '0') + ':00'; }
-  function acikMi(n) { return onizle || Date.now() >= acilis(n); }
+  function acikMi(n) { return onizle || ERKEN.indexOf(n) >= 0 || Date.now() >= acilis(n); }
   var liste = document.getElementById('av-liste'), rota = document.getElementById('av-rota'), geri = document.getElementById('av-geri');
   var acilan = HAZIR.filter(acikMi).sort(function (a, b) { return b - a; });
   acilan.forEach(function (n) {
@@ -136,7 +142,7 @@ body.locked{overflow:hidden}
   var yeniGeldi = false;
   function tik() {
     var simdi = Date.now(), sira = 0;
-    for (var n = 1; n <= 24; n++) if (simdi < acilis(n)) { sira = n; break; }
+    for (var n = 1; n <= 24; n++) if (simdi < acilis(n) && ERKEN.indexOf(n) < 0) { sira = n; break; }
     geri.textContent = '';
     var ne = document.createElement('span'); ne.className = 'ne';
     if (!sira) { ne.textContent = '🏁 Yolculuk tamamlandı · 24 ülke, 24 saat'; geri.appendChild(ne); return; }
