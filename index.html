@@ -318,12 +318,13 @@ body.locked{overflow:hidden}
     if (q.get('ben') === '1') localStorage.setItem('kh_sessiz', '1');
     if (q.get('ben') === '0') localStorage.removeItem('kh_sessiz');
   } catch (e) {}
-  function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1'; } catch (e) { return false; } }
-  // Her olay bildirilir. Kendi cihazından gelenler de gider ama sessiz (öncelik 1) ve "(senin cihazın)" etiketli.
+  // Kendi cihazın: bir kez ?ben=1 ile açılmış ya da sohbete "Ayi" olarak girilmiş cihaz. Buradan hiçbir bildirim gitmez.
+  function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1' || localStorage.getItem('sb-ben') === 'Ayi'; } catch (e) { return false; } }
+  // Başka cihazlardan gelen her olay bildirilir; kendi cihazından gelenler hiç gönderilmez.
   function bildir(baslik, ust, etiket, onemli) {
-    var ben = sessiz();
-    var cihaz = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar') + (ben ? ' (senin cihazın)' : '');
-    var oncelik = ben ? 1 : (onemli ? 4 : 3);
+    if (sessiz()) return;
+    var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
+    var oncelik = onemli ? 4 : 3;
     var url = 'https://ntfy.sh/' + TOPIC + '?title=' + encodeURIComponent(ust || '▶ İzleniyor') + '&tags=' + encodeURIComponent(etiket || 'tv') + '&priority=' + oncelik;
     if (window.khGonder) window.khGonder(url, baslik + ' · ' + cihaz);
   }
