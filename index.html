@@ -377,7 +377,9 @@ body.locked{overflow:hidden}
 .sb-msj{max-width:80%;padding:9px 13px;border-radius:16px;background:var(--bg);border:1px solid var(--line);align-self:flex-start}
 .sb-msj.ben{align-self:flex-end;background:#e8a93a;border-color:#e8a93a;color:#1a0f22}
 .sb-msj p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.4}
-.sb-msj small{display:block;font-size:11.5px;opacity:.7;margin-top:3px}
+.sb-msj small{display:block;font-size:11.5px;opacity:.75;margin-top:3px}
+.sb-tik{margin-left:5px;font-size:13px;font-weight:900;letter-spacing:-3px;color:rgba(26,15,34,.5)}
+.sb-tik.mavi{color:#0b4fc4}
 .sb-yaziyor{font-size:13px;color:var(--mute);padding:0 16px;min-height:18px}
 .sb-not{font-size:12px;color:var(--mute);padding:0 16px 4px;text-align:center}
 .sb-form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
@@ -393,7 +395,7 @@ body.locked{overflow:hidden}
   var SOHBET = 'https://ntfy.sh/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.sh/kh-ab-durum-23ebacd28e5436f3';
   var KISI = { KucukHanim: { ad: 'Küçük Hanım', ikon: '👑' }, Ayi: { ad: 'Ayı', ikon: '🐻' } };
   var OMUR = 86400, SAYI = 10;
-  var mesajlar = {}, ben = null, oSon = 0, oYaziyor = 0, kanal = null, durumKanal = null, nabiz = null, acik = false;
+  var mesajlar = {}, okundu = { KucukHanim: 0, Ayi: 0 }, sonGorduBildirim = 0, ben = null, oSon = 0, oYaziyor = 0, kanal = null, durumKanal = null, nabiz = null, acik = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function diger() { return ben === 'Ayi' ? 'KucukHanim' : 'Ayi'; }
@@ -401,7 +403,7 @@ body.locked{overflow:hidden}
   function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function ekle(id, k, m, c, zaman) {
     if (!KISI[k] || !m) return false;
-    var anahtar = c || id; if (mesajlar[anahtar]) { if (!mesajlar[anahtar].kalici && id) mesajlar[anahtar].id = id; return false; }
+    var anahtar = c || id; if (mesajlar[anahtar]) { var x = mesajlar[anahtar]; if (id && !x.id) { x.id = id; x.zaman = zaman; return true; } return false; }
     mesajlar[anahtar] = { id: id, k: k, m: String(m).slice(0, 1000), zaman: zaman }; return true;
   }
   function gorunen() {
@@ -409,7 +411,19 @@ body.locked{overflow:hidden}
     return Object.keys(mesajlar).map(function (x) { return mesajlar[x]; }).filter(function (x) { return x.zaman >= sinir; })
       .sort(function (a, b) { return a.zaman - b.zaman; }).slice(-SAYI);
   }
-  function ntfyMesaj(m) { var b; try { b = JSON.parse(m.message); } catch (e) { return false; } return b && ekle(m.id, b.k, String(b.m || '').trim(), b.c, m.time); }
+  function ntfyMesaj(m) {
+    var b; try { b = JSON.parse(m.message); } catch (e) { return false; }
+    if (!b || !KISI[b.k]) return false;
+    if (b.d === 'seen') { var z = +b.z || 0; if (z > okundu[b.k]) { okundu[b.k] = z; return true; } return false; }
+    return ekle(m.id, b.k, String(b.m || '').trim(), b.c, m.time);
+  }
+  // panel açık ve sayfa görünürken karşı tarafın mesajlarını "görüldü" yap
+  function gorduGonder() {
+    if (!ben || !acik || document.visibilityState !== 'visible') return;
+    var g = gorunen().filter(function (x) { return x.k !== ben && x.id; }); if (!g.length) return;
+    var z = g[g.length - 1].zaman; if (z <= Math.max(okundu[ben], sonGorduBildirim)) return;
+    sonGorduBildirim = z; okundu[ben] = z; gonder(SOHBET, { k: ben, d: 'seen', z: z });
+  }
 
   // ---- arayüz ----
   var ac = el('button', 'sb-ac'); ac.type = 'button'; ac.setAttribute('aria-label', 'Konuşma panelini aç');
@@ -438,13 +452,17 @@ body.locked{overflow:hidden}
     if (!g.length) liste.appendChild(el('p', 'sb-bos', 'Henüz mesaj yok. Çevrim dışı olsa bile mesaj bırakabilirsin, girdiğinde görecek.'));
     g.forEach(function (x) {
       var d = el('div', 'sb-msj' + (x.k === ben ? ' ben' : '')); d.appendChild(el('p', null, x.m));
-      d.appendChild(el('small', null, (x.k === ben ? '' : KISI[x.k].ad + ' · ') + saat(x.zaman))); liste.appendChild(d);
+      var alt = el('small', null, (x.k === ben ? '' : KISI[x.k].ad + ' · ') + saat(x.zaman));
+      if (x.k === ben) { var gordu = x.id && x.zaman <= okundu[diger()], tik = el('span', 'sb-tik' + (gordu ? ' mavi' : ''), gordu ? '✓✓' : '✓');
+        tik.setAttribute('aria-label', gordu ? 'Görüldü' : 'Gönderildi'); tik.title = gordu ? 'Görüldü' : 'Gönderildi'; alt.appendChild(tik); }
+      d.appendChild(alt); liste.appendChild(d);
     });
     if (altta || acik) liste.scrollTop = liste.scrollHeight;
     // okunmamış rozet
-    var okundu = +(ls('sb-okundu-' + ben) || 0), yeni = ben ? g.filter(function (x) { return x.k !== ben && x.zaman > okundu; }).length : 0;
-    if (acik && ben) { var son = g.length ? g[g.length - 1].zaman : 0; if (son > okundu) ls('sb-okundu-' + ben, String(son)); yeni = 0; }
+    var okunan = +(ls('sb-okundu-' + ben) || 0), yeni = ben ? g.filter(function (x) { return x.k !== ben && x.zaman > okunan; }).length : 0;
+    if (acik && ben) { var son = g.length ? g[g.length - 1].zaman : 0; if (son > okunan) ls('sb-okundu-' + ben, String(son)); yeni = 0; }
     rozet.hidden = !yeni; rozet.textContent = yeni;
+    gorduGonder();
   }
   function durumCiz() {
     if (!ben) return;
@@ -492,7 +510,7 @@ body.locked{overflow:hidden}
     if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 25000); }
   }
   setInterval(durumCiz, 3000);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') nabizAt(); else if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { nabizAt(); gorduGonder(); } else if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
   window.addEventListener('pagehide', function () { if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
 
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
@@ -500,6 +518,7 @@ body.locked{overflow:hidden}
   ekran();
   fetch('data/sohbet.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
     (d.mesajlar || []).forEach(function (x) { if (ekle(x.id, x.k, x.m, x.c, x.zaman)) mesajlar[x.c || x.id].kalici = true; });
+    Object.keys(d.okundu || {}).forEach(function (k) { if (KISI[k] && +d.okundu[k] > okundu[k]) okundu[k] = +d.okundu[k]; });
     var sonZ = d.son_zaman || 0, sonI = d.son_idler || [];
     ciz();
     return fetch(SOHBET + '/json?poll=1&since=' + (sonZ || 'all')).then(function (r) { return r.text(); }).then(function (t) {

@@ -86,7 +86,15 @@ def sohbet():
             b = json.loads(m.get('message', ''))
         except Exception:
             b = None
-        if isinstance(b, dict) and b.get('k') in KISILER and str(b.get('m', '')).strip() and m['id'] not in mevcut:
+        if isinstance(b, dict) and b.get('k') in KISILER and b.get('d') == 'seen':
+            try:
+                z = float(b.get('z', 0))
+            except (TypeError, ValueError):
+                z = 0
+            ok = d.setdefault('okundu', {})
+            if z > ok.get(b['k'], 0):
+                ok[b['k']] = z
+        elif isinstance(b, dict) and b.get('k') in KISILER and str(b.get('m', '')).strip() and m['id'] not in mevcut:
             d['mesajlar'].append({'id': m['id'], 'k': b['k'], 'm': str(b['m']).strip()[:1000], 'c': str(b.get('c', ''))[:20], 'zaman': m['time']})
         if m['time'] > d['son_zaman']:
             d['son_zaman'], d['son_idler'] = m['time'], []
