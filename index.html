@@ -269,6 +269,46 @@ body.locked{overflow:hidden}
   <footer>Yeni bölümler yakında. ♛</footer>
 </div>
 <script>
+/* Güvenilir ntfy gönderimi. ntfy.sh ücretsiz kullanımda IP başına günde 250 mesaj ve kısa sürede 60 istek sınırı koyar;
+   sınıra takılan (429) ya da ağı kopan gönderimler eskiden sessizce kayboluyordu. Artık yanıt okunur, başarısız olan
+   gönderim cihazda (localStorage) kuyrukta tutulur ve başarılı olana kadar yeniden denenir (sayfa sonra açılsa bile). */
+(function () {
+  var KEY = 'kh_kuyruk', MAX = 200, OMUR = 48 * 3600 * 1000, ucusta = null, bekle = 0, zm = null;
+  function oku() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function yaz(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); } catch (e) {} }
+  function tek(is) {
+    return fetch(is.u, { method: 'POST', body: is.b, mode: 'cors', keepalive: is.b.length < 60000 }).then(function (r) {
+      return r.ok ? 'ok' : (r.status === 429 || r.status >= 500 || r.status === 408 ? 'tekrar' : 'ok');
+    }, function () {
+      if (navigator.onLine === false) return 'tekrar';
+      // CORS ya da engelleyici sorunu: eski yöntemle (yanıtsız) bir kez daha gönder.
+      return fetch(is.u, { method: 'POST', body: is.b, mode: 'no-cors', keepalive: true }).then(function () { return 'ok'; }, function () { return 'tekrar'; });
+    });
+  }
+  function bosalt() {
+    if (ucusta) return;
+    var a = oku().filter(function (x) { return x && x.u && Date.now() - x.t < OMUR; }); yaz(a); if (!a.length) return;
+    var is = a[0]; ucusta = is.id;
+    tek(is).then(function (s) {
+      ucusta = null;
+      if (s === 'tekrar') { bekle = Math.min(bekle ? bekle * 2 : 4000, 120000); clearTimeout(zm); zm = setTimeout(bosalt, bekle); return; }
+      bekle = 0; yaz(oku().filter(function (x) { return x.id !== is.id; })); bosalt();
+    });
+  }
+  // kalici === false: anlık durum sinyali (yazıyor, çevrim içi); kuyruğa alınmaz.
+  window.khGonder = function (u, b, kalici) {
+    var is = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), u: u, b: String(b == null ? '' : b), t: Date.now() };
+    if (kalici === false) { tek(is); return; }
+    var a = oku(); a.push(is); yaz(a); bosalt();
+  };
+  // Sayfa kapanırken yoldaki istek keepalive ile tamamlanır; tekrar gönderip çift bildirim üretmemek için kuyruktan düş.
+  window.addEventListener('pagehide', function () { if (ucusta) { var id = ucusta; yaz(oku().filter(function (x) { return x.id !== id; })); } });
+  window.addEventListener('online', bosalt);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') bosalt(); });
+  bosalt();
+})();
+</script>
+<script>
 /* İzlenme bildirimi: bir video ilk kez oynatıldığında ntfy.sh üzerinden telefona bildirim gönderir.
    Kendi cihazını susturmak için siteyi bir kez ?ben=1 ile aç (geri açmak için ?ben=0). */
 (function () {
@@ -279,22 +319,34 @@ body.locked{overflow:hidden}
     if (q.get('ben') === '0') localStorage.removeItem('kh_sessiz');
   } catch (e) {}
   function sessiz() { try { return localStorage.getItem('kh_sessiz') === '1'; } catch (e) { return false; } }
-  function bildir(baslik, ust, etiket, herZaman) {
+  // Her olay bildirilir. Kendi cihazından gelenler de gider ama sessiz (öncelik 1) ve "(senin cihazın)" etiketli.
+  function bildir(baslik, ust, etiket, onemli) {
     var ben = sessiz();
-    if (ben && !herZaman) return;
     var cihaz = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar') + (ben ? ' (senin cihazın)' : '');
-    var url = 'https://ntfy.sh/' + TOPIC + '/publish?title=' + encodeURIComponent(ust || '▶ İzleniyor') +
-      '&message=' + encodeURIComponent(baslik + ' · ' + cihaz) + '&tags=' + (etiket || 'tv');
-    try { fetch(url, { mode: 'no-cors', keepalive: true }); } catch (e) { new Image().src = url; }
+    var oncelik = ben ? 1 : (onemli ? 4 : 3);
+    var url = 'https://ntfy.sh/' + TOPIC + '?title=' + encodeURIComponent(ust || '▶ İzleniyor') + '&tags=' + encodeURIComponent(etiket || 'tv') + '&priority=' + oncelik;
+    if (window.khGonder) window.khGonder(url, baslik + ' · ' + cihaz);
   }
   window.khBildir = bildir;
-  document.querySelectorAll('video').forEach(function (v) {
-    var h = v.closest('article') && v.closest('article').querySelector('h2');
-    var baslik = h ? h.textContent.trim() : (v.getAttribute('src') || 'Video');
-    var gonderildi = false;
-    v.addEventListener('play', function () { if (!gonderildi) { gonderildi = true; bildir(baslik); } });
-    v.addEventListener('ended', function () { gonderildi = false; });
-  });
+  // İzlenme: ilk oynatma, bitip yeniden başlatma ve 5 dakikadan uzun aradan sonra tekrar oynatma ayrı izlenme sayılır.
+  var ARA = 5 * 60 * 1000;
+  function izle(v) {
+    if (v.dataset.khIzle) return; v.dataset.khIzle = '1';
+    var son = 0, bitti = false;
+    v.addEventListener('play', function () {
+      var simdi = Date.now();
+      if (!son || bitti || simdi - son > ARA) {
+        var h = v.closest('article') && v.closest('article').querySelector('h2');
+        bildir(h ? h.textContent.trim() : (v.getAttribute('src') || 'Video'), bitti ? '🔁 Yeniden izleniyor' : '▶ İzleniyor', 'tv');
+      }
+      son = simdi; bitti = false;
+    });
+    v.addEventListener('timeupdate', function () { if (!v.paused) son = Date.now(); });
+    v.addEventListener('ended', function () { bitti = true; });
+  }
+  document.querySelectorAll('video').forEach(izle);
+  // Sonradan eklenen videolar (ör. saati gelen yeni bölüm) da takip edilsin.
+  new MutationObserver(function () { document.querySelectorAll('video:not([data-kh-izle])').forEach(izle); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <script>
@@ -324,7 +376,7 @@ body.locked{overflow:hidden}
     return new Date(sn * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function gonder(obj) { try { fetch(NTFY, { method: 'POST', body: JSON.stringify(obj), mode: 'no-cors', keepalive: true }); } catch (e) {} }
+  function gonder(obj) { if (window.khGonder) window.khGonder(NTFY, JSON.stringify(obj)); }
   function cevapAl(c) { if (!c || typeof c !== 'object') return null; var a = String(c.n || '').trim().slice(0, 30), s = String(c.m || '').trim().slice(0, 80); return s ? { ad: a || 'Misafir', metin: s } : null; }
   var GORUNEN = 3;
   function uygula(m) {
@@ -468,7 +520,7 @@ body.locked{overflow:hidden}
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function diger() { return ben === 'Ayi' ? 'KucukHanim' : 'Ayi'; }
-  function gonder(url, obj) { try { fetch(url, { method: 'POST', body: JSON.stringify(obj), mode: 'no-cors', keepalive: true }).catch(function () {}); } catch (e) {} }
+  function gonder(url, obj, kalici) { if (window.khGonder) window.khGonder(url, JSON.stringify(obj), kalici); }
   function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function ekle(id, k, m, c, zaman) {
     if (!KISI[k] || !m) return false;
@@ -535,7 +587,7 @@ body.locked{overflow:hidden}
   }
   function durumCiz() {
     if (!ben) return;
-    var o = KISI[diger()], simdi = Date.now() / 1000, cevrim = simdi - oSon < 70;
+    var o = KISI[diger()], simdi = Date.now() / 1000, cevrim = simdi - oSon < 140;
     baslik.textContent = o.ikon + ' ' + o.ad; nokta.className = 'sb-nokta' + (cevrim ? ' on' : '');
     durumYazi.textContent = cevrim ? 'çevrim içi' : oSon ? 'son görülme ' + saat(oSon) : 'çevrim dışı';
     yaziyor.textContent = simdi - oYaziyor < 5 ? o.ad + ' yazıyor…' : '';
@@ -545,9 +597,9 @@ body.locked{overflow:hidden}
     if (!g) baslik.textContent = 'Sohbet'; durumCiz(); ciz();
   }
   function girisYap(k) { ben = k; ls('sb-ben', k); ekran(); canliBasla(); setTimeout(function () { girdi.focus(); }, 50); }
-  cikis.addEventListener('click', function () { if (ben) gonder(DURUM, { k: ben, d: 'off' }); ben = null; ls('sb-ben', null); clearInterval(nabiz); nabiz = null; ekran(); });
-  ac.addEventListener('click', function () { acik = true; panel.hidden = false; ac.hidden = true; ekran(); if (ben) girdi.focus(); });
-  kapat.addEventListener('click', function () { acik = false; panel.hidden = true; ac.hidden = false; ac.focus(); });
+  cikis.addEventListener('click', function () { if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); ben = null; ls('sb-ben', null); clearInterval(nabiz); nabiz = null; ekran(); });
+  ac.addEventListener('click', function () { acik = true; panel.hidden = false; ac.hidden = true; ekran(); if (ben) { girdi.focus(); nabizAt(); } });
+  kapat.addEventListener('click', function () { acik = false; panel.hidden = true; ac.hidden = false; ac.focus(); if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && acik) kapat.click(); });
   form.addEventListener('submit', function (e) {
     e.preventDefault(); var m = girdi.value.trim(); if (!m || !ben) return;
@@ -558,10 +610,11 @@ body.locked{overflow:hidden}
   });
   girdi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
   var sonYazma = 0;
-  girdi.addEventListener('input', function () { var s = Date.now(); if (ben && s - sonYazma > 3000) { sonYazma = s; fetch(DURUM + '?cache=no', { method: 'POST', body: JSON.stringify({ k: ben, d: 'typing' }), mode: 'no-cors' }).catch(function () {}); } });
+  girdi.addEventListener('input', function () { var s = Date.now(); if (ben && s - sonYazma > 8000) { sonYazma = s; gonder(DURUM + '?cache=no', { k: ben, d: 'typing' }, false); } });
 
   // ---- canlı bağlantı ----
-  function nabizAt() { if (ben && document.visibilityState === 'visible') fetch(DURUM + '?cache=no', { method: 'POST', body: JSON.stringify({ k: ben, d: 'on' }), mode: 'no-cors' }).catch(function () {}); }
+  // Çevrim içi sinyali yalnızca sohbet paneli açıkken ve sayfa görünürken, dakikada bir gider (eskiden site açık durdukça 25 sn'de bir gidiyor, günlük ntfy kotasını bitiriyordu).
+  function nabizAt() { if (ben && acik && document.visibilityState === 'visible') gonder(DURUM + '?cache=no', { k: ben, d: 'on' }, false); }
   function canliBasla() {
     if (!kanal && window.EventSource) {
       kanal = new EventSource(SOHBET + '/sse');
@@ -576,11 +629,11 @@ body.locked{overflow:hidden}
         durumCiz();
       };
     }
-    if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 25000); }
+    if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 60000); }
   }
   setInterval(durumCiz, 3000);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { nabizAt(); gorduGonder(); } else if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
-  window.addEventListener('pagehide', function () { if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { nabizAt(); gorduGonder(); } else if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
+  window.addEventListener('pagehide', function () { if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
 
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
   ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null;
