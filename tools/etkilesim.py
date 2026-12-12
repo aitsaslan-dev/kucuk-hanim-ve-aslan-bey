@@ -24,7 +24,11 @@ def uygula(d, m):
         ad = str(b.get('n', '')).strip()[:30] or 'Misafir'
         if not metin:
             return False
-        d['yorum'].setdefault(v, []).append({'id': m['id'], 'ad': ad, 'metin': metin, 'zaman': m['time']})
+        y = {'id': m['id'], 'ad': ad, 'metin': metin, 'zaman': m['time']}
+        c = b.get('c')
+        if isinstance(c, dict) and str(c.get('m', '')).strip():
+            y['cevap'] = {'ad': str(c.get('n', '')).strip()[:30] or 'Misafir', 'metin': str(c.get('m', '')).strip()[:80]}
+        d['yorum'].setdefault(v, []).append(y)
         return True
     return False
 

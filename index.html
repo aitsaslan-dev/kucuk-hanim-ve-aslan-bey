@@ -37,11 +37,16 @@ footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .begen:hover{border-color:#e0446a}
 .begen.oldu{background:#e0446a;border-color:#e0446a;color:#fff;cursor:default}
 .begen.oldu .kalp{color:#fff;transform:scale(1.25)}
-.begen:focus-visible,.yorumlar summary:focus-visible,.yform button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.begen:focus-visible,.ytum:focus-visible,.ycev:focus-visible,.yform button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .yorumlar{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-.yorumlar summary{cursor:pointer;font-weight:800;color:var(--mute);min-height:44px;display:flex;align-items:center;list-style:none}
-.yorumlar summary::-webkit-details-marker{display:none}
-.yorumlar[open] summary{color:var(--ink)}
+.ybas{font-weight:800;color:var(--ink);margin:4px 0 2px;min-height:28px;display:flex;align-items:center}
+.ytum{font:800 15px Nunito,system-ui,sans-serif;color:var(--acc);background:none;border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;margin:0 0 12px}
+.ytum:hover{border-color:var(--acc)}
+.ycev{font:700 14px Nunito,system-ui,sans-serif;color:var(--mute);background:none;border:0;padding:6px 0 0;min-height:32px;cursor:pointer}
+.ycev:hover{color:var(--acc)}
+.yref{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding-left:8px;margin:2px 0 4px!important}
+.ycevap{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute);background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.yform .ycevap button{font:800 18px Nunito,system-ui,sans-serif;color:var(--mute);background:none;border:0;min-width:36px;min-height:36px;cursor:pointer;padding:0;justify-self:auto}
 .yliste{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:10px}
 .yliste li{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .yliste .ust{display:flex;gap:8px;align-items:baseline;font-size:14px}
@@ -320,25 +325,35 @@ body.locked{overflow:hidden}
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function gonder(obj) { try { fetch(NTFY, { method: 'POST', body: JSON.stringify(obj), mode: 'no-cors', keepalive: true }); } catch (e) {} }
+  function cevapAl(c) { if (!c || typeof c !== 'object') return null; var a = String(c.n || '').trim().slice(0, 30), s = String(c.m || '').trim().slice(0, 80); return s ? { ad: a || 'Misafir', metin: s } : null; }
+  var GORUNEN = 3;
   function uygula(m) {
     var b; try { b = JSON.parse(m.message); } catch (e) { return; }
     if (!b || !KEY.test(String(b.v || ''))) return;
     if (b.t === 'b') veri.begeni[b.v] = (veri.begeni[b.v] || 0) + 1;
     if (b.t === 'y') { var mt = String(b.m || '').trim().slice(0, 500); if (!mt) return;
-      (veri.yorum[b.v] = veri.yorum[b.v] || []).push({ id: m.id, ad: String(b.n || '').trim().slice(0, 30) || 'Misafir', metin: mt, zaman: m.time }); }
+      (veri.yorum[b.v] = veri.yorum[b.v] || []).push({ id: m.id, ad: String(b.n || '').trim().slice(0, 30) || 'Misafir', metin: mt, zaman: m.time, cevap: cevapAl(b.c) }); }
   }
   function ciz(k) {
     var e = ekranlar[k]; if (!e) return;
     e.sayi.textContent = veri.begeni[k] || 0;
     var sinir = Date.now() / 1000 - 86400;
     var ys = (veri.yorum[k] || []).filter(function (y) { return y.zaman >= sinir; }).sort(function (a, b) { return b.zaman - a.zaman; });
-    e.ozet.textContent = '💬 Yorumlar (' + ys.length + ') · Yorum yap';
+    e.ozet.textContent = '💬 Yorumlar (' + ys.length + ')';
     e.liste.textContent = '';
-    ys.forEach(function (y) {
+    (e.acik ? ys : ys.slice(0, GORUNEN)).forEach(function (y) {
       var li = el('li'), ust = el('div', 'ust'); ust.appendChild(el('span', 'ad', y.ad)); ust.appendChild(el('span', 'zm', zamanYaz(y.zaman)));
-      li.appendChild(ust); li.appendChild(el('p', null, y.metin)); e.liste.appendChild(li);
+      li.appendChild(ust);
+      if (y.cevap) li.appendChild(el('p', 'yref', '↪ ' + y.cevap.ad + ': ' + y.cevap.metin));
+      li.appendChild(el('p', null, y.metin));
+      var cb = el('button', 'ycev', '↩ Cevapla'); cb.type = 'button'; cb.setAttribute('aria-label', y.ad + ' adlı kişinin yorumuna cevap ver');
+      cb.addEventListener('click', function () { e.cevapla(y); }); li.appendChild(cb);
+      e.liste.appendChild(li);
     });
     e.bos.hidden = ys.length > 0;
+    e.tum.hidden = ys.length <= GORUNEN;
+    e.tum.textContent = e.acik ? 'Daha az göster' : 'Tümünü gör (' + ys.length + ')';
+    e.tum.setAttribute('aria-expanded', e.acik ? 'true' : 'false');
   }
   document.querySelectorAll('video').forEach(function (v) {
     var k = anahtar(v); if (!k || ekranlar[k]) return;
@@ -355,29 +370,38 @@ body.locked{overflow:hidden}
       gonder({ t: 'b', v: k });
       if (window.khBildir) window.khBildir(baslik(v), '❤️ Beğenildi', 'heart', true);
     });
-    var det = el('details', 'yorumlar'), ozet = el('summary', null, '💬 Yorumlar (0) · Yorum yap');
+    var det = el('div', 'yorumlar'), ozet = el('p', 'ybas', '💬 Yorumlar (0)');
+    var tum = el('button', 'ytum'); tum.type = 'button'; tum.hidden = true;
     var liste = el('ul', 'yliste'), bos = el('p', 'ybos', 'Henüz yorum yok. İlk yorumu sen yaz.');
     var form = el('form', 'yform');
     var ad = el('input'); ad.type = 'text'; ad.maxLength = 30; ad.placeholder = 'Misafir'; ad.setAttribute('aria-label', 'Adın (boş bırakırsan Misafir)');
     var metin = el('textarea'); metin.maxLength = 500; metin.placeholder = 'Yorumunu yaz…'; metin.required = true; metin.setAttribute('aria-label', 'Yorum');
     var gbtn = el('button', null, 'Gönder'); gbtn.type = 'submit';
     var durum = el('p', 'ydurum'); durum.setAttribute('role', 'status');
+    var cevapKutu = el('div', 'ycevap'); cevapKutu.hidden = true; var cevapYazi = el('span'); var cevapIptal = el('button', null, '×'); cevapIptal.type = 'button'; cevapIptal.setAttribute('aria-label', 'Cevabı iptal et');
+    cevapKutu.appendChild(cevapYazi); cevapKutu.appendChild(cevapIptal);
+    var hedef = null;
+    function cevapla(y) { hedef = y; cevapYazi.textContent = '↪ ' + y.ad + ' kişisine cevap veriyorsun'; cevapKutu.hidden = false; metin.placeholder = 'Cevabını yaz…'; metin.focus(); }
+    cevapIptal.addEventListener('click', function () { hedef = null; cevapKutu.hidden = true; metin.placeholder = 'Yorumunu yaz…'; });
+    form.appendChild(cevapKutu);
     form.appendChild(ad); form.appendChild(metin); form.appendChild(gbtn); form.appendChild(durum);
     form.appendChild(el('p', 'ynot', '⏳ Yorumlar 24 saat sonra kendiliğinden silinir.'));
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var mt = metin.value.trim(); if (!mt) { durum.textContent = 'Önce bir şey yaz 🙂'; return; }
       var isim = ad.value.trim() || 'Misafir';
-      gonder({ t: 'y', v: k, n: isim, m: mt });
-      (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + Date.now(), ad: isim, metin: mt, zaman: Date.now() / 1000 });
-      ciz(k); metin.value = ''; durum.textContent = 'Yorumun gönderildi ✓';
+      var c = hedef ? { n: hedef.ad, m: hedef.metin.slice(0, 80) } : null;
+      gonder(c ? { t: 'y', v: k, n: isim, m: mt, c: c } : { t: 'y', v: k, n: isim, m: mt });
+      (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + Date.now(), ad: isim, metin: mt, zaman: Date.now() / 1000, cevap: cevapAl(c) });
+      ciz(k); metin.value = ''; durum.textContent = hedef ? 'Cevabın gönderildi ✓' : 'Yorumun gönderildi ✓'; cevapIptal.click();
       gbtn.disabled = true; setTimeout(function () { gbtn.disabled = false; }, 4000);
-      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + ': ' + mt.slice(0, 120), '💬 Yeni yorum', 'speech_balloon', true);
+      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + (c ? ' ↪ ' + c.n : '') + ': ' + mt.slice(0, 120), c ? '↩️ Yeni cevap' : '💬 Yeni yorum', 'speech_balloon', true);
     });
-    det.appendChild(ozet); det.appendChild(liste); det.appendChild(bos); det.appendChild(form);
+    det.appendChild(ozet); det.appendChild(liste); det.appendChild(tum); det.appendChild(bos); det.appendChild(form);
     kutu.appendChild(btn); kutu.appendChild(det);
     v.insertAdjacentElement('afterend', kutu);
-    ekranlar[k] = { sayi: sayi, ozet: ozet, liste: liste, bos: bos };
+    var ekr = ekranlar[k] = { sayi: sayi, ozet: ozet, liste: liste, bos: bos, tum: tum, acik: false, cevapla: cevapla };
+    tum.addEventListener('click', function () { ekr.acik = !ekr.acik; ciz(k); if (!ekr.acik) ozet.scrollIntoView({ block: 'nearest' }); });
   });
   fetch('data/etkilesim.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
     var temel = { begeni: d.begeni || {}, yorum: d.yorum || {} };
