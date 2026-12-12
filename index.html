@@ -62,6 +62,8 @@ footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .yform button:disabled{opacity:.6;cursor:default}
 .ynot{font-size:13px;color:var(--mute);margin:2px 0 0}
 .ydurum{font-size:14px;color:var(--mute);min-height:1.2em;margin:0}
+.msg .etk{margin-top:14px;text-align:left}
+.ycevap[hidden],.etk [hidden]{display:none!important}
 .avrupa{background:linear-gradient(160deg,#2a1d4a,#5a2d5a);color:#fff6e6;border-radius:22px;padding:clamp(20px,4vw,34px);margin:32px 0 0}
 .avrupa h2{margin:0;font-size:clamp(24px,5vw,32px);color:#ffb347}
 .av-alt{margin:6px 0 16px;color:#d9c8ec}
@@ -110,9 +112,9 @@ body.locked{overflow:hidden}
   </header>
 
   <main>
-    <section class="msg" aria-label="Not">
-      <p class="when">12 Aralık</p>
-      <p class="text">Burası bu hafta sonu biraz yoğun geçecek :)</p>
+    <section class="msg" aria-label="Not" data-yorum="not-13aralik" data-baslik="Not · 13 Aralık">
+      <p class="when">13 Aralık</p>
+      <p class="text">Bir yapay zekâ hikâye anlatıcısı oluşturmaya çalışıyorum; her gün YouTube ve Instagram için ortak bir mizah dilinde video yazıp tasarlayıp yükleyebilsin diye. Bu hikâye anlatıcı, Ayı'nın Küçük Hanım'ı ne kadar çok sevdiğini senden iyi biliyor :) Bundan sonraki replikleri ve kurguyu ona bıraktım. Ufak tefek gördükçe müdahale edeceğim, yorumların varsa alırım. Repliklerde ben görmeden bir şey çıkarsa bilemiyorum, haberin olsun istedim.</p>
       <p class="sig" aria-hidden="true">♛</p>
     </section>
     <section class="avrupa" aria-labelledby="av-baslik">
@@ -369,8 +371,8 @@ body.locked{overflow:hidden}
   var NTFY = 'https://ntfy.sh/' + VERI;
   var KEY = /^[a-z0-9_-]{1,40}$/;
   var veri = { begeni: {}, yorum: {} }, ekranlar = {};
-  function anahtar(v) { var s = (v.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '').toLowerCase(); return KEY.test(s) ? s : null; }
-  function baslik(v) { var h = v.closest('article') && v.closest('article').querySelector('h2'); return h ? h.textContent.trim() : 'Video'; }
+  function anahtar(v) { if (v.hasAttribute('data-yorum')) { var d = v.getAttribute('data-yorum'); return KEY.test(d) ? d : null; } var s = (v.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '').toLowerCase(); return KEY.test(s) ? s : null; }
+  function baslik(v) { if (v.hasAttribute('data-baslik')) return v.getAttribute('data-baslik'); var h = v.closest('article') && v.closest('article').querySelector('h2'); return h ? h.textContent.trim() : 'Video'; }
   function zamanYaz(sn) {
     var f = Math.max(0, Date.now() / 1000 - sn);
     if (f < 60) return 'az önce'; if (f < 3600) return Math.floor(f / 60) + ' dk önce'; if (f < 86400) return Math.floor(f / 3600) + ' sa önce';
@@ -392,7 +394,7 @@ body.locked{overflow:hidden}
     e.sayi.textContent = veri.begeni[k] || 0;
     var sinir = Date.now() / 1000 - 86400;
     var ys = (veri.yorum[k] || []).filter(function (y) { return y.zaman >= sinir; }).sort(function (a, b) { return b.zaman - a.zaman; });
-    e.ozet.textContent = '💬 Yorumlar (' + ys.length + ')';
+    e.ozet.textContent = (e.not ? '💬 Cevaplar (' : '💬 Yorumlar (') + ys.length + ')';
     e.liste.textContent = '';
     (e.acik ? ys : ys.slice(0, GORUNEN)).forEach(function (y) {
       var li = el('li'), ust = el('div', 'ust'); ust.appendChild(el('span', 'ad', y.ad)); ust.appendChild(el('span', 'zm', zamanYaz(y.zaman)));
@@ -408,8 +410,8 @@ body.locked{overflow:hidden}
     e.tum.textContent = e.acik ? 'Daha az göster' : 'Tümünü gör (' + ys.length + ')';
     e.tum.setAttribute('aria-expanded', e.acik ? 'true' : 'false');
   }
-  document.querySelectorAll('video').forEach(function (v) {
-    var k = anahtar(v); if (!k || ekranlar[k]) return;
+  document.querySelectorAll('video, [data-yorum]').forEach(function (v) {
+    var k = anahtar(v); if (!k || ekranlar[k]) return; var notMu = v.hasAttribute('data-yorum');
     var kutu = el('div', 'etk');
     var btn = el('button', 'begen'); btn.type = 'button';
     var kalp = el('span', 'kalp', '♥'); kalp.setAttribute('aria-hidden', 'true');
@@ -438,7 +440,7 @@ body.locked{overflow:hidden}
     cevapIptal.addEventListener('click', function () { hedef = null; cevapKutu.hidden = true; metin.placeholder = 'Yorumunu yaz…'; });
     form.appendChild(cevapKutu);
     form.appendChild(ad); form.appendChild(metin); form.appendChild(gbtn); form.appendChild(durum);
-    form.appendChild(el('p', 'ynot', '⏳ Yorumlar 24 saat sonra kendiliğinden silinir.'));
+    form.appendChild(el('p', 'ynot', notMu ? '⏳ Cevaplar 24 saat sonra kendiliğinden silinir.' : '⏳ Yorumlar 24 saat sonra kendiliğinden silinir.'));
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var mt = metin.value.trim(); if (!mt) { durum.textContent = 'Önce bir şey yaz 🙂'; return; }
@@ -446,14 +448,15 @@ body.locked{overflow:hidden}
       var c = hedef ? { n: hedef.ad, m: hedef.metin.slice(0, 80) } : null;
       gonder(c ? { t: 'y', v: k, n: isim, m: mt, c: c } : { t: 'y', v: k, n: isim, m: mt });
       (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + Date.now(), ad: isim, metin: mt, zaman: Date.now() / 1000, cevap: cevapAl(c) });
-      ciz(k); metin.value = ''; durum.textContent = hedef ? 'Cevabın gönderildi ✓' : 'Yorumun gönderildi ✓'; cevapIptal.click();
+      ciz(k); metin.value = ''; durum.textContent = (hedef || notMu) ? 'Cevabın gönderildi ✓' : 'Yorumun gönderildi ✓'; cevapIptal.click();
       gbtn.disabled = true; setTimeout(function () { gbtn.disabled = false; }, 4000);
-      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + (c ? ' ↪ ' + c.n : '') + ': ' + mt.slice(0, 120), c ? '↩️ Yeni cevap' : '💬 Yeni yorum', 'speech_balloon', true);
+      if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + (c ? ' ↪ ' + c.n : '') + ': ' + mt.slice(0, 120), notMu ? '↩️ Nota yeni cevap' : (c ? '↩️ Yeni cevap' : '💬 Yeni yorum'), 'speech_balloon', true);
     });
     det.appendChild(ozet); det.appendChild(liste); det.appendChild(tum); det.appendChild(bos); det.appendChild(form);
-    kutu.appendChild(btn); kutu.appendChild(det);
-    v.insertAdjacentElement('afterend', kutu);
-    var ekr = ekranlar[k] = { sayi: sayi, ozet: ozet, liste: liste, bos: bos, tum: tum, acik: false, cevapla: cevapla };
+    if (!notMu) kutu.appendChild(btn); kutu.appendChild(det);
+    if (notMu) { ozet.textContent = '💬 Cevaplar (0)'; metin.placeholder = 'Cevabını yaz…'; bos.textContent = 'Henüz cevap yok. İlk cevabı sen yaz.'; v.appendChild(kutu); } else v.insertAdjacentElement('afterend', kutu);
+    if (notMu) kutu.dataset.not = '1';
+    var ekr = ekranlar[k] = { not: notMu, sayi: sayi, ozet: ozet, liste: liste, bos: bos, tum: tum, acik: false, cevapla: cevapla };
     tum.addEventListener('click', function () { ekr.acik = !ekr.acik; ciz(k); if (!ekr.acik) ozet.scrollIntoView({ block: 'nearest' }); });
   });
   fetch('data/etkilesim.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
