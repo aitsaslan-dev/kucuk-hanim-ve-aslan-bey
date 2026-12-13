@@ -135,6 +135,21 @@ body.locked{overflow:hidden}
   function acilis(n) { return ACILIS[n - 1]; }
   function acikMi(n) { return onizle || ERKEN.indexOf(n) >= 0 || Date.now() >= acilis(n); }
   var liste = document.getElementById('av-liste');
+  // 14 Aralık 00:00 (İstanbul): parça bölümler kalkar, yerine tek film "Küçük Hanımla Avrupa Turu" gelir (iki dosya, tek oynatıcıda arka arkaya).
+  var TUR = Date.UTC(2026, 11, 13, 21, 0, 0), TURV = 1;
+  if (Date.now() >= TUR || /[?&]tur=1/.test(location.search)) {
+    var bas = document.getElementById('av-baslik'); if (bas) bas.textContent = '✈️ Küçük Hanımla Avrupa Turu';
+    var ta = document.createElement('article'), th = document.createElement('h2'), tv = document.createElement('video'), tp = document.createElement('p');
+    th.textContent = 'Küçük Hanımla Avrupa Turu 🇪🇺 · 30 şehir, tek film';
+    tp.className = 'tur-yari'; tp.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0';
+    var YARI = ['avrupa/avrupaturu1.mp4?v=' + TURV, 'avrupa/avrupaturu2.mp4?v=' + TURV], hangi = 0;
+    tv.controls = true; tv.playsInline = true; tv.preload = 'metadata'; tv.poster = 'avrupa/avrupaturu.jpg?v=' + TURV; tv.setAttribute('src', YARI[0]);
+    function gec(i, oyna) { hangi = i; tv.setAttribute('src', YARI[i]); tv.load(); if (oyna) tv.play().catch(function () {}); dugmeler(); }
+    function dugmeler() { tp.textContent = ''; ['▶ 1. yarı · Atina → Berlin', '▶ 2. yarı · Alpler → İstanbul'].forEach(function (y, i) { var d = document.createElement('button'); d.type = 'button'; d.textContent = y; d.setAttribute('aria-pressed', i === hangi ? 'true' : 'false'); d.style.cssText = 'font:800 15px Nunito,system-ui,sans-serif;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;border:1.5px solid #e8a93a;' + (i === hangi ? 'background:#e8a93a;color:#1a0f22' : 'background:transparent;color:inherit'); d.addEventListener('click', function () { gec(i, true); }); tp.appendChild(d); }); }
+    tv.addEventListener('ended', function () { if (hangi === 0) gec(1, true); });
+    dugmeler(); ta.appendChild(th); ta.appendChild(tv); ta.appendChild(tp); liste.appendChild(ta);
+    return;
+  }
   var acilan = HAZIR.filter(acikMi).sort(function (a, b) { return b - a; });
   acilan.forEach(function (n) {
     var no = String(n).padStart(2, '0'), a = document.createElement('article'), h = document.createElement('h2'), v = document.createElement('video');
