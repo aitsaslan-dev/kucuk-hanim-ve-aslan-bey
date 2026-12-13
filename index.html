@@ -112,6 +112,11 @@ body.locked{overflow:hidden}
   </header>
 
   <main>
+    <section class="msg" aria-label="Not" data-yorum="not-kontrol" data-baslik="Not · Kontrol">
+      <p class="when">13 Aralık</p>
+      <p class="text">Kontrol ediyorum Küçük Hanım 🛠️ Sağ altta alternatif Cisco için sohbet kurdum, bir şey olursa oradan da yazabilirsin, görürümmm 🙂</p>
+      <p class="sig" aria-hidden="true">♛</p>
+    </section>
     <section class="avrupa" aria-labelledby="av-baslik">
       <h2 id="av-baslik">✈️ Küçük Hanım Avrupa'da</h2>
       <div id="av-liste"></div>
@@ -374,12 +379,32 @@ body.locked{overflow:hidden}
     return new Date(sn * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
   }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-  function gonder(obj) { if (window.khGonder) window.khGonder(NTFY, JSON.stringify(obj)); }
+  /* Kendi gönderimlerin cihazda 48 saat saklanır. Kalıcı dosyaya ya da ntfy okumasına düşene kadar ekranda kalır;
+     böylece ntfy okuma sınırına (429) takılınca yorum kaybolmuş, beğeni 0'a dönmüş gibi görünmez. */
+  var YEREL = 'kh_benim', YOMUR = 48 * 3600 * 1000, sayildi = {}, IDK = /^[a-z0-9]{6,24}$/;
+  function yOku() { try { var a = JSON.parse(localStorage.getItem(YEREL) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function yYaz(a) { try { localStorage.setItem(YEREL, JSON.stringify(a.slice(-300))); } catch (e) {} }
+  function gonder(obj) {
+    obj.i = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); sayildi[obj.i] = 1;
+    var a = yOku(); a.push({ i: obj.i, o: obj, t: Date.now() }); yYaz(a);
+    if (window.khGonder) window.khGonder(NTFY, JSON.stringify(obj));
+    return obj.i;
+  }
+  function yereliEkle(islenen) {
+    var a = yOku().filter(function (x) { return x && x.o && Date.now() - x.t < YOMUR && !(islenen && islenen[x.i]); }); yYaz(a);
+    a.forEach(function (x) {
+      if (sayildi[x.i]) return; sayildi[x.i] = 1; var b = x.o;
+      if (!KEY.test(String(b.v || ''))) return;
+      if (b.t === 'b') veri.begeni[b.v] = (veri.begeni[b.v] || 0) + 1;
+      if (b.t === 'y') (veri.yorum[b.v] = veri.yorum[b.v] || []).push({ id: 'yerel' + x.i, ad: String(b.n || '').trim().slice(0, 30) || 'Misafir', metin: String(b.m || '').trim().slice(0, 500), zaman: x.t / 1000, cevap: cevapAl(b.c) });
+    });
+  }
   function cevapAl(c) { if (!c || typeof c !== 'object') return null; var a = String(c.n || '').trim().slice(0, 30), s = String(c.m || '').trim().slice(0, 80); return s ? { ad: a || 'Misafir', metin: s } : null; }
   var GORUNEN = 3;
   function uygula(m) {
     var b; try { b = JSON.parse(m.message); } catch (e) { return; }
     if (!b || !KEY.test(String(b.v || ''))) return;
+    if (b.i && IDK.test(String(b.i))) { if (sayildi[b.i]) return; sayildi[b.i] = 1; }
     if (b.t === 'b') veri.begeni[b.v] = (veri.begeni[b.v] || 0) + 1;
     if (b.t === 'y') { var mt = String(b.m || '').trim().slice(0, 500); if (!mt) return;
       (veri.yorum[b.v] = veri.yorum[b.v] || []).push({ id: m.id, ad: String(b.n || '').trim().slice(0, 30) || 'Misafir', metin: mt, zaman: m.time, cevap: cevapAl(b.c) }); }
@@ -441,8 +466,8 @@ body.locked{overflow:hidden}
       var mt = metin.value.trim(); if (!mt) { durum.textContent = 'Önce bir şey yaz 🙂'; return; }
       var isim = ad.value.trim() || 'Misafir';
       var c = hedef ? { n: hedef.ad, m: hedef.metin.slice(0, 80) } : null;
-      gonder(c ? { t: 'y', v: k, n: isim, m: mt, c: c } : { t: 'y', v: k, n: isim, m: mt });
-      (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + Date.now(), ad: isim, metin: mt, zaman: Date.now() / 1000, cevap: cevapAl(c) });
+      var yid = gonder(c ? { t: 'y', v: k, n: isim, m: mt, c: c } : { t: 'y', v: k, n: isim, m: mt });
+      (veri.yorum[k] = veri.yorum[k] || []).push({ id: 'yerel' + yid, ad: isim, metin: mt, zaman: Date.now() / 1000, cevap: cevapAl(c) });
       ciz(k); metin.value = ''; durum.textContent = (hedef || notMu) ? 'Cevabın gönderildi ✓' : 'Yorumun gönderildi ✓'; cevapIptal.click();
       gbtn.disabled = true; setTimeout(function () { gbtn.disabled = false; }, 4000);
       if (window.khBildir) window.khBildir(baslik(v) + ' · ' + isim + (c ? ' ↪ ' + c.n : '') + ': ' + mt.slice(0, 120), notMu ? '↩️ Nota yeni cevap' : (c ? '↩️ Yeni cevap' : '💬 Yeni yorum'), 'speech_balloon', true);
@@ -459,16 +484,24 @@ body.locked{overflow:hidden}
     var sonZ = d.son_zaman || 0, sonI = d.son_idler || [];
     Object.keys(temel.begeni).forEach(function (k) { veri.begeni[k] = (veri.begeni[k] || 0) + temel.begeni[k]; });
     Object.keys(temel.yorum).forEach(function (k) { veri.yorum[k] = temel.yorum[k].concat(veri.yorum[k] || []); });
+    var islenen = d.islenen || {}; Object.keys(islenen).forEach(function (i) { sayildi[i] = 1; });
+    yereliEkle(islenen);
     Object.keys(ekranlar).forEach(ciz);
-    return fetch(NTFY + '/json?poll=1&since=' + (sonZ || 'all')).then(function (r) { return r.text(); }).then(function (txt) {
-      txt.split('\n').forEach(function (l) {
-        if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
-        if (m.event !== 'message' || m.time < sonZ || (m.time === sonZ && sonI.indexOf(m.id) >= 0)) return;
-        uygula(m);
-      });
-      Object.keys(ekranlar).forEach(ciz);
-    });
-  }).catch(function () { Object.keys(ekranlar).forEach(ciz); });
+    // ntfy okuması sınıra takılırsa (429) ya da ağ koparsa sessizce vazgeçme: 4, 15, 40 sn sonra yeniden dene.
+    var bitti = false;
+    function oku(n) {
+      fetch(NTFY + '/json?poll=1&since=' + (sonZ || 'all')).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (txt) {
+        if (bitti) return; bitti = true;
+        txt.split('\n').forEach(function (l) {
+          if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
+          if (m.event !== 'message' || m.time < sonZ || (m.time === sonZ && sonI.indexOf(m.id) >= 0)) return;
+          uygula(m);
+        });
+        Object.keys(ekranlar).forEach(ciz);
+      }).catch(function () { if (n < 3) setTimeout(function () { oku(n + 1); }, [4000, 15000, 40000][n]); });
+    }
+    oku(0);
+  }).catch(function () { yereliEkle(null); Object.keys(ekranlar).forEach(ciz); });
 })();
 </script>
 <style>

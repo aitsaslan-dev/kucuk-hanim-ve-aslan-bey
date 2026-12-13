@@ -16,6 +16,12 @@ def uygula(d, m):
     if not isinstance(b, dict) or not KEY.match(str(b.get('v', ''))):
         return False
     v = b['v']
+    i = str(b.get('i', ''))
+    if re.match(r'^[a-z0-9]{6,24}$', i):
+        isl = d.setdefault('islenen', {})
+        if i in isl:
+            return False  # aynı gönderim iki kez geldiyse bir kez say
+        isl[i] = m['time']
     if b.get('t') == 'b':
         d['begeni'][v] = d['begeni'].get(v, 0) + 1
         return True
@@ -51,6 +57,10 @@ def main():
         if m['time'] > d['son_zaman']:
             d['son_zaman'], d['son_idler'] = m['time'], []
         d['son_idler'].append(m['id'])
+        degisti = True
+    isl = d.get('islenen', {})
+    for i in [i for i, z in isl.items() if z < time.time() - 2 * OMUR]:
+        del isl[i]
         degisti = True
     sinir = time.time() - OMUR
     for v in list(d['yorum']):
