@@ -94,18 +94,18 @@ footer{color:var(--mute);font-size:14px;text-align:center;padding:10px 0 44px}
 .note-x:hover{color:#f3e8da;background:#2b2140}
 .note-go:focus-visible,.note-x:focus-visible{outline:2px solid #e8a93a;outline-offset:3px}
 body.locked{overflow:hidden}
-.wrap[hidden]{display:none!important}
 </style>
 </head>
 <body class="locked">
 <div class="note" id="note" role="dialog" aria-modal="true" aria-labelledby="note-text">
   <div class="note-card">
+    <button class="note-x" type="button" aria-label="Notu kapat" data-close>×</button>
     <div class="crown" aria-hidden="true">♛</div>
     <p id="note-text"><span>Söz yüreğe geçmiyor..</span><span>Akıl güzelliğe yetmiyor..</span><span>Mahrum etsen ne fayda..</span><span>İstesemde vazgeçilmiyor..</span></p>
+    <button class="note-go" type="button" data-close>Videolara geç</button>
   </div>
 </div>
-<!-- Videolar askıda (14 Aralık 2026). Geri açmak için: alttaki hidden niteliğini sil ve nota kapatma düğmelerini geri ekle. -->
-<div class="wrap" hidden>
+<div class="wrap">
   <header>
     <div class="crown" aria-hidden="true">♛</div>
     <h1>Küçük Hanım <em>ve</em> Aslan Bey</h1>
@@ -339,8 +339,11 @@ body.locked{overflow:hidden}
 (() => {
   const n = document.getElementById('note');
   if (window.khBildir) window.khBildir('Giriş notu açıldı', '👑 Not görüldü', 'crown');
-  /* Videolar askıda: not kalıcı, kapatılamaz. Videolar yüklenmesin diye kaynakları durdurulur. */
-  document.querySelectorAll('.wrap video').forEach(v => { v.preload = 'none'; v.pause(); });
+  const close = () => { n.classList.add('hide'); document.body.classList.remove('locked'); setTimeout(() => n.remove(), 500); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  n.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  document.addEventListener('keydown', esc);
+  n.querySelector('.note-go').focus();
 })();
 </script>
 <script>
