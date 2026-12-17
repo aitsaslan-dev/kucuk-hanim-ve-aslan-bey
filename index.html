@@ -592,11 +592,11 @@ footer{color:var(--mute)}
 </style>
 <script>
 /* Konuşma paneli: KucukHanim ve Ayi şifresiz girer. Mesajlar ntfy.sh üzerinden anında gider;
-   GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, son 24 saatin tüm mesajları görünür. */
+   GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, yalnızca son 10 mesaj görünür; 11. ve daha eskisi her zaman silinir (cihaz yedeği ve kalıcı dosya dahil). */
 (function () {
   var SOHBET = 'https://ntfy.envs.net/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.envs.net/kh-ab-durum-23ebacd28e5436f3';
   var KISI = { KucukHanim: { ad: 'Küçük Hanım', ikon: '👑' }, Ayi: { ad: 'Ayı', ikon: '🐻' } };
-  var OMUR = 86400, SAYI = 300; /* eskiden 10: hızlı yazışmada karşı tarafın mesajı listeden anında düşüyordu */
+  var OMUR = 86400, SAYI = 10; /* kullanıcı isteği: yalnızca son 10 mesaj */
   var mesajlar = {}, okundu = { KucukHanim: 0, Ayi: 0 }, sonGorduBildirim = 0, ben = null, oSon = 0, oYaziyor = 0, kanal = null, durumKanal = null, nabiz = null, acik = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -605,13 +605,19 @@ footer{color:var(--mute)}
   function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function ekle(id, k, m, c, zaman) {
     if (!KISI[k] || !m) return false;
+    if (id && zaman <= silinenSinir) return false;
     var anahtar = c || id; if (mesajlar[anahtar]) { var x = mesajlar[anahtar]; if (id && (!x.id || x.gecici)) { x.id = id; x.zaman = zaman; x.gecici = false; return true; } return false; }
     mesajlar[anahtar] = { id: id, c: c || '', k: k, m: String(m).slice(0, 1000), zaman: zaman }; return true;
   }
+  var silinenSinir = 0; /* listeden düşen en yeni mesajın zamanı: bundan eskisi bir daha eklenmez */
   function gorunen() {
     var sinir = Date.now() / 1000 - OMUR;
-    return Object.keys(mesajlar).map(function (x) { return mesajlar[x]; }).filter(function (x) { return x.zaman >= sinir; })
-      .sort(function (a, b) { return a.zaman - b.zaman; }).slice(-SAYI);
+    var hepsi = Object.keys(mesajlar).map(function (x) { return mesajlar[x]; }).filter(function (x) { return x.zaman >= sinir && x.zaman > silinenSinir; })
+      .sort(function (a, b) { return a.zaman - b.zaman; });
+    var at = hepsi.length > SAYI ? hepsi.slice(0, hepsi.length - SAYI) : [];
+    at.forEach(function (x) { if (x.id && x.zaman > silinenSinir) silinenSinir = x.zaman; delete mesajlar[x.c || x.id]; });
+    if (at.length) ls('sb-silinen', String(silinenSinir));
+    return hepsi.slice(-SAYI);
   }
   function ntfyMesaj(m) {
     var b; try { b = JSON.parse(m.message); } catch (e) { return false; }
@@ -641,7 +647,7 @@ footer{color:var(--mute)}
   Object.keys(KISI).forEach(function (k) { var b = el('button', null, KISI[k].ikon + ' ' + k); b.type = 'button'; b.addEventListener('click', function () { girisYap(k); }); giris.appendChild(b); });
   var liste = el('div', 'sb-liste'); liste.setAttribute('role', 'log'); liste.setAttribute('aria-live', 'polite');
   var yaziyor = el('div', 'sb-yaziyor');
-  var not = el('div', 'sb-not', '⏳ Mesajlar 24 saat sonra kaybolur');
+  var not = el('div', 'sb-not', '⏳ Yalnızca son 10 mesaj görünür, eskisi silinir');
   var form = el('form', 'sb-form'), girdi = el('textarea'), yolla = el('button', null, 'Gönder');
   girdi.maxLength = 1000; girdi.rows = 1; girdi.placeholder = 'Mesaj yaz…'; girdi.setAttribute('aria-label', 'Mesaj'); yolla.type = 'submit';
   form.appendChild(girdi); form.appendChild(yolla);
@@ -743,6 +749,7 @@ footer{color:var(--mute)}
   }
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
   ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null;
+  silinenSinir = +(ls('sb-silinen') || 0);
   yedekOku();
   ekran();
   fetch('data/sohbet.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
