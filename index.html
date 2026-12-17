@@ -142,15 +142,7 @@ footer{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.crown{animation:none}article,.msg{transition:none}}
 </style>
 </head>
-<body class="locked">
-<div class="note" id="note" role="dialog" aria-modal="true" aria-labelledby="note-text">
-  <div class="note-card">
-    <button class="note-x" type="button" aria-label="Notu kapat" data-close>×</button>
-    <div class="crown" aria-hidden="true">♛</div>
-    <p id="note-text"><span>Söz yüreğe geçmiyor..</span><span>Akıl güzelliğe yetmiyor..</span><span>Mahrum etsen ne fayda..</span><span>İstesemde vazgeçilmiyor..</span></p>
-    <button class="note-go" type="button" data-close>Videolara geç</button>
-  </div>
-</div>
+<body>
 <div class="wrap">
   <header>
     <div class="crown" aria-hidden="true">♛</div>
@@ -159,16 +151,7 @@ footer{color:var(--mute)}
   </header>
 
   <main>
-    <section class="anot" aria-label="Not, 17 Aralık 2026 öğle">
-      <p class="meta">17 Aralık 2026 · Perşembe</p>
-      <p>Sana ulaşamamak bombok bir his. Şubeni bırakmıyorum.</p>
-      <p>Videoları, yazdıklarımı gördün mü görmedin mi bilmiyorum. Ama yazmadın ya da bakmadın. En ufak boş yapanı boğmak daha kolay.</p>
-      <p>Hastayım, 2 gün izinliyim, sana ulaşamadım. Seni seviyorum. Seni özlüyorum. Pazartesi şubendeyim.</p>
-      <p>Önemli olan sensin, önceliğim sensin. Buna kimse engel olamaz; bu denli saf bir şeyi kimse yanlış bir yöne çekemez, izin de vermeyeceğim.</p>
-      <p>Arada yazma şansın olursa sana her zaman müsaitim. Mutlu olurum.</p>
-      <p class="imza">— Ayı</p>
-    </section>
-    <article>
+        <article>
       <h2>Bazı Muhteşem Anlar</h2>
       <img src="muhtesem_anlar.jpg?v=2" data-gorsel="muhtesem_anlar" data-baslik="Bazı Muhteşem Anlar" alt="Dört kare: mutfakta yan yana yemek yerken kahkahadan kıpkırmızı olan Küçük Hanım; dikiz aynasından onu izleyen Ayı; karşılıklı masalarda Küçük Hanım kahkaha atarken onu izleyen Ayı; tostçuda karşılıklı tost yerken Küçük Hanım'ın gözlerine bakan Ayı" style="display:block;width:100%;height:auto;border-radius:12px" loading="lazy">
     </article>
@@ -401,17 +384,6 @@ footer{color:var(--mute)}
   document.querySelectorAll('video').forEach(izle);
   // Sonradan eklenen videolar (ör. saati gelen yeni bölüm) da takip edilsin.
   new MutationObserver(function () { document.querySelectorAll('video:not([data-kh-izle])').forEach(izle); }).observe(document.body, { childList: true, subtree: true });
-})();
-</script>
-<script>
-(() => {
-  const n = document.getElementById('note');
-  if (window.khBildir) window.khBildir('Giriş notu açıldı', '👑 Not görüldü', 'crown');
-  const close = () => { n.classList.add('hide'); document.body.classList.remove('locked'); setTimeout(() => n.remove(), 500); document.removeEventListener('keydown', esc); };
-  const esc = e => { if (e.key === 'Escape') close(); };
-  n.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
-  document.addEventListener('keydown', esc);
-  n.querySelector('.note-go').focus();
 })();
 </script>
 <script>
