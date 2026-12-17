@@ -275,15 +275,14 @@ body.locked{overflow:hidden}
   var KEY = 'kh_kuyruk', MAX = 200, OMUR = 48 * 3600 * 1000, ucusta = null, bekle = 0, zm = null;
   function oku() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function yaz(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); } catch (e) {} }
-  function tek(is) {
-    return fetch(is.u, { method: 'POST', body: is.b, mode: 'cors', keepalive: is.b.length < 60000 }).then(function (r) {
+  // Yanıtı okunamayan gönderim artık "gitti" sayılmaz; ulaşana kadar cihazda bekler ve yeniden denenir.
+  function dene(u, b) {
+    return fetch(u, { method: 'POST', body: b, mode: 'cors', keepalive: b.length < 60000 }).then(function (r) {
       return r.ok ? 'ok' : (r.status === 429 || r.status >= 500 || r.status === 408 ? 'tekrar' : 'ok');
-    }, function () {
-      if (navigator.onLine === false) return 'tekrar';
-      // CORS ya da engelleyici sorunu: eski yöntemle (yanıtsız) bir kez daha gönder.
-      return fetch(is.u, { method: 'POST', body: is.b, mode: 'no-cors', keepalive: true }).then(function () { return 'ok'; }, function () { return 'tekrar'; });
-    });
+    }, function () { return 'tekrar'; });
   }
+  function tek(is) { return dene(is.u, is.b); }
+  window.khBekleyen = function () { return oku().length; };
   function bosalt() {
     if (ucusta) return;
     var a = oku().filter(function (x) { return x && x.u && Date.now() - x.t < OMUR; }); yaz(a); if (!a.length) return;
@@ -291,7 +290,7 @@ body.locked{overflow:hidden}
     tek(is).then(function (s) {
       ucusta = null;
       if (s === 'tekrar') { bekle = Math.min(bekle ? bekle * 2 : 4000, 120000); clearTimeout(zm); zm = setTimeout(bosalt, bekle); return; }
-      bekle = 0; yaz(oku().filter(function (x) { return x.id !== is.id; })); bosalt();
+      bekle = 0; yaz(oku().filter(function (x) { return x.id !== is.id; })); try { window.dispatchEvent(new Event('kh-gitti')); } catch (e) {} bosalt();
     });
   }
   // kalici === false: anlık durum sinyali (yazıyor, çevrim içi); kuyruğa alınmaz.
@@ -414,7 +413,7 @@ body.locked{overflow:hidden}
     e.ozet.textContent = (e.not ? '💬 Cevaplar (' : '💬 Yorumlar (') + ys.length + ')';
     e.liste.textContent = '';
     (e.acik ? ys : ys.slice(0, GORUNEN)).forEach(function (y) {
-      var li = el('li'), ust = el('div', 'ust'); ust.appendChild(el('span', 'ad', y.ad)); ust.appendChild(el('span', 'zm', zamanYaz(y.zaman)));
+      var li = el('li'), ust = el('div', 'ust'); ust.appendChild(el('span', 'ad', y.ad)); ust.appendChild(el('span', 'zm', zamanYaz(y.zaman) + (String(y.id).indexOf('yerel') === 0 && window.khBekleyen && window.khBekleyen() > 0 ? ' · ⏳ gönderiliyor' : '')));
       li.appendChild(ust);
       if (y.cevap) li.appendChild(el('p', 'yref', '↪ ' + y.cevap.ad + ': ' + y.cevap.metin));
       li.appendChild(el('p', null, y.metin));
@@ -498,6 +497,7 @@ body.locked{overflow:hidden}
       }).catch(function () { if (n < 3) setTimeout(function () { oku(n + 1); }, [4000, 15000, 40000][n]); });
     }
     oku(0);
+    window.addEventListener('kh-gitti', function () { Object.keys(ekranlar).forEach(ciz); });
   }).catch(function () { yereliEkle(null); Object.keys(ekranlar).forEach(ciz); });
 })();
 </script>
@@ -603,7 +603,7 @@ body.locked{overflow:hidden}
     g.forEach(function (x) {
       var d = el('div', 'sb-msj' + (x.k === ben ? ' ben' : '')); d.appendChild(el('p', null, x.m));
       var alt = el('small', null, (x.k === ben ? '' : KISI[x.k].ad + ' · ') + saat(x.zaman));
-      if (x.k === ben) { var gordu = x.id && x.zaman <= okundu[diger()], tik = el('span', 'sb-tik' + (gordu ? ' mavi' : ''), gordu ? '✓✓' : '✓');
+      if (x.k === ben) { var gordu = x.id && x.zaman <= okundu[diger()], tik = el('span', 'sb-tik' + (gordu ? ' mavi' : ''), gordu ? '✓✓' : (x.id ? '✓' : '⏳')); if (!x.id) tik.title = 'Gönderiliyor, ulaşınca ✓ olur';
         tik.setAttribute('aria-label', gordu ? 'Görüldü' : 'Gönderildi'); tik.title = gordu ? 'Görüldü' : 'Gönderildi'; alt.appendChild(tik); }
       d.appendChild(alt); liste.appendChild(d);
     });
