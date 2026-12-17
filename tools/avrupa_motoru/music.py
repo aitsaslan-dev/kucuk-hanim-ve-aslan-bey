@@ -1,0 +1,82 @@
+import numpy as np, wave, json, subprocess
+d=json.load(open('info.json')); SR=44100; END=d['total']+0.5; N=int(SR*END); out=np.zeros(N); rng=np.random.default_rng(3)
+mt=lambda m:440*2**((m-69)/12)
+def add(t0,sig,g=1.0):
+    i=int(t0*SR)
+    if i<0 or i>=N: return
+    j=min(N,i+len(sig)); out[i:j]+=sig[:j-i]*g
+def pluck(f,dur,dec=0.2):
+    n=int(dur*SR); t=np.arange(n)/SR
+    return (np.sin(2*np.pi*f*t)+0.55*np.sin(4*np.pi*f*t)+0.28*np.sin(6*np.pi*f*t)+0.1*np.sin(8*np.pi*f*t))*np.minimum(t/0.002,1)*np.exp(-t/dec)
+def pad(f,dur,g=1.0):
+    n=int(dur*SR); t=np.arange(n)/SR; env=np.minimum(t/0.8,1)*np.minimum((dur-t)/0.8,1)
+    return (np.sin(2*np.pi*f*t)+0.5*np.sin(2*np.pi*f*1.005*t)+0.3*np.sin(2*np.pi*f*2*t))*env*(0.8+0.2*np.sin(2*np.pi*0.3*t))*g
+sc=[62,63,66,67,69,70,72,74]  # D frigya dominant
+def mel(i): return mt(sc[i%8]+ (12 if i%8<7 else 0)-12)
+patA=[0,2,3,2,1,0,None,2]; patB=[3,4,5,4,3,2,1,2]
+def greek(a,b,bpm,gain=0.3,sparse=False):
+    t=a+0.1; i=0
+    while t<b-0.5:
+        st=60/bpm/2
+        pat=patA if (i//8)%2==0 else patB
+        k=i%8
+        if pat[k] is not None and not (sparse and k%2): add(t,pluck(mel(pat[k]),0.35,0.2),gain)
+        if k%4==0: add(t,pluck(mt([50,55][(i//8)%2]),0.5,0.32),gain*0.7)
+        t+=st; i+=1
+for s in d['SC']:
+    a,b,m=s['a'],s['b'],s['m']
+    if m=='card':
+        for k,n in enumerate([62,66,69,74]): add(a+0.2+k*0.35,pluck(mt(n),1.4,0.7),0.35)
+        add(a+0.2,pad(mt(50),b-a-0.2,0.12))
+    elif m=='greek': greek(a,b,96)
+    elif m=='calm':
+        add(a,pad(mt(50),b-a,0.10)); add(a,pad(mt(57),b-a,0.08))
+        greek(a,b,66,0.2,True)
+    elif m=='night':
+        add(a,pad(mt(50),b-a,0.10)); add(a,pad(mt(54),b-a,0.07)); add(a,pad(mt(61),b-a,0.06))
+        t=a+1
+        while t<b-1:
+            add(t,pluck(mt(sc[int(rng.integers(0,8))]+12),1.2,0.5),0.18); t+=1.6+rng.random()
+    elif m=='dance':
+        fx={n:t for n,t in d['FX'] if n in('slow','fast')}
+        t=a+0.3; i=0; dur=b-a
+        while t<b-0.6:
+            if fx['slow']<=t<fx['fast']:
+                add(t,pluck(mt(69),1.5,0.8),0.25); add(t,pad(mt(50),1.4,0.08)); t+=1.2; continue
+            bpm=92+78*min(1,(t-a)/(dur-6)) if t<fx['slow'] else 150
+            st=60/bpm/2; pat=patA if (i//8)%2==0 else patB; k=i%8
+            if pat[k] is not None: add(t,pluck(mel(pat[k]),0.3,0.16),0.32)
+            if k%2==0: add(t,pluck(mt(50 if (i//8)%2==0 else 55),0.3,0.2),0.24)
+            t+=st; i+=1
+# efektler
+def noise(n): return rng.normal(0,1,n)
+def whoosh(dur,up=True):
+    n=int(dur*SR); t=np.arange(n)/SR; f=300+(2200*(t/dur)**2 if up else 2500-2200*(t/dur)); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*t/dur)
+for name,t0 in d['FX']:
+    if name=='tik': add(t0,pluck(2200,0.08,0.02),0.5)
+    elif name=='cig':
+        n=int(0.5*SR); t=np.arange(n)/SR; add(t0,np.sin(2*np.pi*(1200+900*t)*t)*np.exp(-t*5),0.4)
+    elif name=='sprey':
+        for k in range(3): n=int(0.7*SR); t=np.arange(n)/SR; add(t0+k*2.6,noise(n)*np.exp(-t*4)*0.18*(np.sin(2*np.pi*3000*t)*0.5+0.5),0.8)
+    elif name=='pirt':
+        n=int(0.35*SR); t=np.arange(n)/SR; add(t0,np.sin(2*np.pi*(260-420*t)*t)*np.exp(-t*7),0.55)
+    elif name=='sak':
+        n=int(0.3*SR); t=np.arange(n)/SR; add(t0,(np.sin(2*np.pi*(120-200*t)*t)*np.exp(-t*14)+noise(n)*0.3*np.exp(-t*30)),0.8)
+    elif name in('engine','vroom'):
+        n=int(1.6*SR); t=np.arange(n)/SR; f=60+140*t; add(t0,np.sign(np.sin(2*np.pi*np.cumsum(f)/SR))*0.4*np.minimum(1,t*6)*np.exp(-t*0.8),0.5)
+    elif name=='boom':
+        n=int(0.9*SR); t=np.arange(n)/SR; add(t0,(np.sin(2*np.pi*(90-70*t)*t)*np.exp(-t*5)+noise(n)*0.4*np.exp(-t*9)),0.9)
+    elif name=='rise':
+        add(t0,whoosh(1.6,True),0.4)
+    elif name=='slap':
+        n=int(0.25*SR); t=np.arange(n)/SR; add(t0,(noise(n)*np.exp(-t*30)+np.sin(2*np.pi*300*t)*np.exp(-t*25)),0.9)
+    elif name=='whoosh': add(t0,whoosh(0.5),0.35)
+    elif name=='slow': add(t0,whoosh(0.9,False),0.3)
+    elif name=='fast': add(t0,whoosh(0.6,True),0.3)
+    elif name=='plate':
+        n=int(0.5*SR); t=np.arange(n)/SR; add(t0,(noise(n)*np.exp(-t*12)*0.5+np.sin(2*np.pi*3200*t)*np.exp(-t*20)*0.4),0.7)
+    elif name in('sparkle','huni'):
+        for k,nn in enumerate([81,84,88,93]): add(t0+k*0.12,pluck(mt(nn),0.8,0.35),0.25)
+env=np.ones(N); fo=int(2*SR); env[-fo:]=np.linspace(1,0,fo); out*=env
+out=out/np.max(np.abs(out))*0.6
+w=wave.open('music.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out*32767).astype(np.int16).tobytes()); w.close(); print('ok',END)
