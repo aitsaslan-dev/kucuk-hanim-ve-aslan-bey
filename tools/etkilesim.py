@@ -28,6 +28,17 @@ def uygula(d, m):
     if b.get('t') == 'b':
         d['begeni'][v] = d['begeni'].get(v, 0) + 1
         return True
+    if b.get('t') == 'p':
+        try:
+            n = int(b.get('p'))
+        except (TypeError, ValueError):
+            return False
+        if not 1 <= n <= 5:
+            return False
+        q = d.setdefault('puan', {}).setdefault(v, {'t': 0, 'n': 0})  # puanlar kalıcıdır, silinmez
+        q['t'] += n
+        q['n'] += 1
+        return True
     if b.get('t') == 'y':
         metin = str(b.get('m', '')).strip()[:500]
         ad = str(b.get('n', '')).strip()[:30] or 'Misafir'
@@ -38,6 +49,8 @@ def uygula(d, m):
         if isinstance(c, dict) and str(c.get('m', '')).strip():
             y['cevap'] = {'ad': str(c.get('n', '')).strip()[:30] or 'Misafir', 'metin': str(c.get('m', '')).strip()[:80]}
         d['yorum'].setdefault(v, []).append(y)
+        # Bir videoya gelen ilk yorum kalıcı saklanır: günlük video üretimi bunu izleyici geri bildirimi sayar.
+        d.setdefault('ilk_yorum', {}).setdefault(v, {'ad': ad, 'metin': metin, 'zaman': m['time']})
         return True
     return False
 
