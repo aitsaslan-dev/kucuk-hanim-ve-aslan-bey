@@ -605,7 +605,7 @@ footer{color:var(--mute)}
   function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function ekle(id, k, m, c, zaman) {
     if (!KISI[k] || !m) return false;
-    var anahtar = c || id; if (mesajlar[anahtar]) { var x = mesajlar[anahtar]; if (id && !x.id) { x.id = id; x.zaman = zaman; return true; } return false; }
+    var anahtar = c || id; if (mesajlar[anahtar]) { var x = mesajlar[anahtar]; if (id && (!x.id || x.gecici)) { x.id = id; x.zaman = zaman; x.gecici = false; return true; } return false; }
     mesajlar[anahtar] = { id: id, c: c || '', k: k, m: String(m).slice(0, 1000), zaman: zaman }; return true;
   }
   function gorunen() {
@@ -648,6 +648,7 @@ footer{color:var(--mute)}
   [ust, giris, liste, yaziyor, not, form].forEach(function (x) { panel.appendChild(x); });
   document.body.appendChild(ac); document.body.appendChild(panel);
 
+  var ilkCizim = true;
   function ciz() {
     var g = gorunen(), altta = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
     liste.textContent = '';
@@ -659,7 +660,7 @@ footer{color:var(--mute)}
         tik.setAttribute('aria-label', gordu ? 'Görüldü' : 'Gönderildi'); tik.title = gordu ? 'Görüldü' : 'Gönderildi'; alt.appendChild(tik); }
       d.appendChild(alt); liste.appendChild(d);
     });
-    if (altta || acik) liste.scrollTop = liste.scrollHeight;
+    if (altta || ilkCizim) { liste.scrollTop = liste.scrollHeight; ilkCizim = false; }
     // okunmamış rozet
     var okunan = +(ls('sb-okundu-' + ben) || 0), yeni = ben ? g.filter(function (x) { return x.k !== ben && x.zaman > okunan; }).length : 0;
     if (acik && ben) { var son = g.length ? g[g.length - 1].zaman : 0; if (son > okunan) ls('sb-okundu-' + ben, String(son)); yeni = 0; }
@@ -680,7 +681,7 @@ footer{color:var(--mute)}
   }
   function girisYap(k) { ben = k; ls('sb-ben', k); ekran(); canliBasla(); setTimeout(function () { girdi.focus(); }, 50); }
   cikis.addEventListener('click', function () { if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); ben = null; ls('sb-ben', null); clearInterval(nabiz); nabiz = null; ekran(); });
-  ac.addEventListener('click', function () { acik = true; panel.hidden = false; ac.hidden = true; ekran(); if (ben) { girdi.focus(); nabizAt(); } });
+  ac.addEventListener('click', function () { acik = true; ilkCizim = true; panel.hidden = false; ac.hidden = true; ekran(); yokla(bosluk(), 2); if (ben) { girdi.focus(); nabizAt(); } });
   kapat.addEventListener('click', function () { acik = false; panel.hidden = true; ac.hidden = false; ac.focus(); if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && acik) kapat.click(); });
   form.addEventListener('submit', function (e) {
@@ -696,10 +697,10 @@ footer{color:var(--mute)}
 
   // Mesaj kuyruk sırası beklemeden hemen gider (keepalive yok: bazı telefon tarayıcıları keepalive isteğini ulaşsa bile "hata" sayıyordu).
   // ✓ için iki yol: sunucu yanıtı ya da 2,5 ve 8 sn sonra sunucudan mesajın kendisini geri okumak. Gerçekten gitmezse kuyruğa düşer ve yeniden denenir.
-  function onayla(c) { var x = mesajlar[c]; if (x && !x.id) { x.id = 'g' + c; ciz(); } }
+  function onayla(c, cevap) { var x = mesajlar[c]; if (!x) return; if (cevap && cevap.id && cevap.time) { if (!x.id || x.gecici) { x.id = cevap.id; x.zaman = cevap.time; x.gecici = false; ciz(); } } else if (!x.id) { x.id = 'g' + c; x.gecici = true; ciz(); } }
   function mesajYolla(obj) {
     var c = obj.c, govde = JSON.stringify(obj);
-    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (r.ok) onayla(c); else throw r.status; })
+    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) throw r.status; onayla(c); return r.json().then(function (j) { onayla(c, j); }, function () {}); })
       .catch(function () { setTimeout(function () { var x = mesajlar[c]; if (x && !x.id && window.khGonder) window.khGonder(SOHBET, govde, true, function () { onayla(c); }); }, 9000); });
     setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla('5m', 3); }, 2500);
     setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla('5m', 3); }, 8000);
@@ -710,7 +711,8 @@ footer{color:var(--mute)}
   function canliBasla() {
     if (!kanal && window.EventSource) {
       kanal = new EventSource(SOHBET + '/sse');
-      kanal.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.event === 'message' && ntfyMesaj(m)) ciz(); };
+      kanal.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.event !== 'message') return; if (m.time > sonPoll) sonPoll = m.time; if (ntfyMesaj(m)) ciz(); };
+      kanal.onerror = function () { if (kanal && kanal.readyState === 2) { kanal = null; setTimeout(function () { canliBasla(); yokla(bosluk(), 2); }, 3000); } };
     }
     if (ben && !durumKanal && window.EventSource) {
       durumKanal = new EventSource(DURUM + '/sse');
@@ -723,6 +725,7 @@ footer{color:var(--mute)}
     }
     if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 60000); }
   }
+  function kanalTazele() { if (kanal && kanal.readyState === 2) kanal = null; if (durumKanal && durumKanal.readyState === 2) durumKanal = null; canliBasla(); }
   setInterval(durumCiz, 3000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { nabizAt(); gorduGonder(); } else if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
   window.addEventListener('pagehide', function () { if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
@@ -731,6 +734,7 @@ footer{color:var(--mute)}
   function yedekYaz(g) { try { ls('sb-yedek', JSON.stringify(g.filter(function (x) { return x.id; }).map(function (x) { return { id: x.id, k: x.k, m: x.m, c: x.c || '', zaman: x.zaman }; }))); } catch (e) {} }
   function yedekOku() { try { var a = JSON.parse(ls('sb-yedek') || '[]'); if (Array.isArray(a)) a.forEach(function (x) { if (x && ekle(x.id, x.k, x.m, x.c, x.zaman)) mesajlar[x.c || x.id].kalici = true; }); } catch (e) {} }
   var sonPoll = 0;
+  function bosluk() { var n = Math.floor(Date.now() / 1000); return sonPoll ? String(Math.max(sonPoll - 120, n - 86400)) : '12h'; }
   function yokla(sonra, n) {
     return fetch(SOHBET + '/json?poll=1&since=' + sonra).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (t) {
       t.split('\n').forEach(function (l) { var m; try { m = JSON.parse(l); } catch (x) { return; } if (m.event === 'message') { ntfyMesaj(m); if (m.time > sonPoll) sonPoll = m.time; } });
@@ -749,8 +753,9 @@ footer{color:var(--mute)}
     return yokla(sonZ || 'all', 0);
   }).catch(function () {}).then(function () { canliBasla(); });
   setInterval(ciz, 60000);
-  setInterval(function () { if (acik && document.visibilityState === 'visible') yokla('10m', 1); }, 20000); /* telefonda canlı bağlantı açık görünüp donabiliyor */ /* yalnızca canlı bağlantı kopukken: sunucuyu gereksiz yormaz */
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && acik) yokla('10m', 2); });
+  setInterval(function () { if (acik && document.visibilityState === 'visible') yokla(bosluk(), 1); }, 20000); /* telefonda canlı bağlantı açık görünüp donabiliyor */
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { kanalTazele(); yokla(bosluk(), 2); } });
+  window.addEventListener('online', function () { kanalTazele(); yokla(bosluk(), 2); });
 })();
 </script>
 </body>
