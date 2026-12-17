@@ -605,7 +605,7 @@ footer{color:var(--mute)}
   function ekle(id, k, m, c, zaman) {
     if (!KISI[k] || !m) return false;
     var anahtar = c || id; if (mesajlar[anahtar]) { var x = mesajlar[anahtar]; if (id && !x.id) { x.id = id; x.zaman = zaman; return true; } return false; }
-    mesajlar[anahtar] = { id: id, k: k, m: String(m).slice(0, 1000), zaman: zaman }; return true;
+    mesajlar[anahtar] = { id: id, c: c || '', k: k, m: String(m).slice(0, 1000), zaman: zaman }; return true;
   }
   function gorunen() {
     var sinir = Date.now() / 1000 - OMUR;
@@ -663,6 +663,7 @@ footer{color:var(--mute)}
     var okunan = +(ls('sb-okundu-' + ben) || 0), yeni = ben ? g.filter(function (x) { return x.k !== ben && x.zaman > okunan; }).length : 0;
     if (acik && ben) { var son = g.length ? g[g.length - 1].zaman : 0; if (son > okunan) ls('sb-okundu-' + ben, String(son)); yeni = 0; }
     rozet.hidden = !yeni; rozet.textContent = yeni;
+    yedekYaz(g);
     gorduGonder();
   }
   function durumCiz() {
@@ -715,21 +716,30 @@ footer{color:var(--mute)}
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { nabizAt(); gorduGonder(); } else if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
   window.addEventListener('pagehide', function () { if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
 
+  // Cihaz yedeği: ntfy okuması (429/ağ) başarısız olsa bile son mesajlar kaybolmuş görünmesin.
+  function yedekYaz(g) { try { ls('sb-yedek', JSON.stringify(g.filter(function (x) { return x.id; }).map(function (x) { return { id: x.id, k: x.k, m: x.m, c: x.c || '', zaman: x.zaman }; }))); } catch (e) {} }
+  function yedekOku() { try { var a = JSON.parse(ls('sb-yedek') || '[]'); if (Array.isArray(a)) a.forEach(function (x) { if (x && ekle(x.id, x.k, x.m, x.c, x.zaman)) mesajlar[x.c || x.id].kalici = true; }); } catch (e) {} }
+  var sonPoll = 0;
+  function yokla(sonra, n) {
+    return fetch(SOHBET + '/json?poll=1&since=' + sonra).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (t) {
+      t.split('\n').forEach(function (l) { var m; try { m = JSON.parse(l); } catch (x) { return; } if (m.event === 'message') { ntfyMesaj(m); if (m.time > sonPoll) sonPoll = m.time; } });
+      ciz();
+    }).catch(function () { if (n < 3) return new Promise(function (ok) { setTimeout(ok, [3000, 10000, 30000][n]); }).then(function () { return yokla(sonra, n + 1); }); });
+  }
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
   ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null;
+  yedekOku();
   ekran();
   fetch('data/sohbet.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
     (d.mesajlar || []).forEach(function (x) { if (ekle(x.id, x.k, x.m, x.c, x.zaman)) mesajlar[x.c || x.id].kalici = true; });
     Object.keys(d.okundu || {}).forEach(function (k) { if (KISI[k] && +d.okundu[k] > okundu[k]) okundu[k] = +d.okundu[k]; });
     var sonZ = d.son_zaman || 0, sonI = d.son_idler || [];
     ciz();
-    return fetch(SOHBET + '/json?poll=1&since=' + (sonZ || 'all')).then(function (r) { return r.text(); }).then(function (t) {
-      t.split('\n').forEach(function (l) { var m; try { m = JSON.parse(l); } catch (x) { return; }
-        if (m.event === 'message' && !(m.time < sonZ || (m.time === sonZ && sonI.indexOf(m.id) >= 0))) ntfyMesaj(m); });
-      ciz();
-    });
+    return yokla(sonZ || 'all', 0);
   }).catch(function () {}).then(function () { canliBasla(); });
   setInterval(ciz, 60000);
+  setInterval(function () { if (acik && document.visibilityState === 'visible') yokla('10m', 3); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && acik) yokla('10m', 2); });
 })();
 </script>
 </body>
