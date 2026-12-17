@@ -1,0 +1,25 @@
+name: Teşhis (geçici)
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime
+          for ad, tp in [('veri','kh-ab-veri-27b994745f0ea81e'),('bildirim','kh-ab-fc82202a6af3ebbc')]:
+              try:
+                  r = urllib.request.urlopen(f'https://ntfy.sh/{tp}/json?poll=1&since=all', timeout=30)
+                  ms = [json.loads(x) for x in r.read().decode().splitlines() if x.strip()]
+              except Exception as e:
+                  print(ad, 'HATA', e); continue
+              ms = [m for m in ms if m.get('event') == 'message']
+              print(ad, 'mesaj sayısı (son 12 saat):', len(ms))
+              for m in ms[-60:]:
+                  z = datetime.datetime.utcfromtimestamp(m['time'] + 3*3600).strftime('%d.%m %H:%M')
+                  if ad == 'veri':
+                      try: b = json.loads(m['message']); print(' ', z, b.get('t'), b.get('v'))
+                      except Exception: print(' ', z, 'okunamadı')
+                  else:
+                      print(' ', z, m.get('title', ''))
+          PY
