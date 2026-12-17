@@ -97,7 +97,7 @@ SOHBET_TOPIC = 'kh-ab-sohbet-fa3dba7cb31758c9'
 SOHBET_PATH = 'data/sohbet.json'
 KISILER = ('KucukHanim', 'Ayi')
 SOHBET_OMUR = 24 * 3600
-SOHBET_SAYI = 10
+SOHBET_SAYI = 300
 
 
 def sohbet():
