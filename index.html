@@ -738,7 +738,7 @@ footer{color:var(--mute)}
     return yokla(sonZ || 'all', 0);
   }).catch(function () {}).then(function () { canliBasla(); });
   setInterval(ciz, 60000);
-  setInterval(function () { if (acik && document.visibilityState === 'visible') yokla('10m', 3); }, 30000);
+  setInterval(function () { if (acik && document.visibilityState === 'visible' && (!kanal || kanal.readyState !== 1)) yokla('10m', 1); }, 30000); /* yalnızca canlı bağlantı kopukken: sunucuyu gereksiz yormaz */
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && acik) yokla('10m', 2); });
 })();
 </script>
