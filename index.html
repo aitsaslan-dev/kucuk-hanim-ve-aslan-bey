@@ -305,7 +305,7 @@ footer{color:var(--mute)}
    sınıra takılan (429) ya da ağı kopan gönderimler eskiden sessizce kayboluyordu. Artık yanıt okunur, başarısız olan
    gönderim cihazda (localStorage) kuyrukta tutulur ve başarılı olana kadar yeniden denenir (sayfa sonra açılsa bile). */
 (function () {
-  var KEY = 'kh_kuyruk', MAX = 200, OMUR = 48 * 3600 * 1000, ucusta = null, bekle = 0, zm = null;
+  var KEY = 'kh_kuyruk', MAX = 200, OMUR = 48 * 3600 * 1000, ucusta = null, bekle = 0, zm = null, geriCagri = {};
   function oku() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function yaz(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); } catch (e) {} }
   // Yanıtı okunamayan gönderim artık "gitti" sayılmaz; ulaşana kadar cihazda bekler ve yeniden denenir.
@@ -324,13 +324,14 @@ footer{color:var(--mute)}
     tek(is).then(function (s) {
       ucusta = null;
       if (s === 'tekrar') { bekle = Math.min(bekle ? bekle * 2 : 4000, 120000); clearTimeout(zm); zm = setTimeout(bosalt, bekle); return; }
-      bekle = 0; yaz(oku().filter(function (x) { return x.id !== is.id; })); try { window.dispatchEvent(new Event('kh-gitti')); } catch (e) {} bosalt();
+      bekle = 0; yaz(oku().filter(function (x) { return x.id !== is.id; })); if (geriCagri[is.id]) { try { geriCagri[is.id](); } catch (e) {} delete geriCagri[is.id]; } try { window.dispatchEvent(new Event('kh-gitti')); } catch (e) {} bosalt();
     });
   }
   // kalici === false: anlık durum sinyali (yazıyor, çevrim içi); kuyruğa alınmaz.
-  window.khGonder = function (u, b, kalici) {
+  window.khGonder = function (u, b, kalici, bitti) {
     var is = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), u: u, b: String(b == null ? '' : b), t: Date.now() };
     if (kalici === false) { tek(is); return; }
+    if (bitti) geriCagri[is.id] = bitti;
     var a = oku(); a.push(is); yaz(a); bosalt();
   };
   // Sayfa kapanırken yoldaki istek keepalive ile tamamlanır; tekrar gönderip çift bildirim üretmemek için kuyruktan düş.
@@ -600,7 +601,7 @@ footer{color:var(--mute)}
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function diger() { return ben === 'Ayi' ? 'KucukHanim' : 'Ayi'; }
-  function gonder(url, obj, kalici) { if (window.khGonder) window.khGonder(url, JSON.stringify(obj), kalici); }
+  function gonder(url, obj, kalici, bitti) { if (window.khGonder) window.khGonder(url, JSON.stringify(obj), kalici, bitti); }
   function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function ekle(id, k, m, c, zaman) {
     if (!KISI[k] || !m) return false;
@@ -685,7 +686,7 @@ footer{color:var(--mute)}
   form.addEventListener('submit', function (e) {
     e.preventDefault(); var m = girdi.value.trim(); if (!m || !ben) return;
     var c = Math.random().toString(36).slice(2, 12);
-    ekle(null, ben, m, c, Date.now() / 1000); gonder(SOHBET, { k: ben, m: m, c: c }); girdi.value = ''; ciz(); liste.scrollTop = liste.scrollHeight;
+    ekle(null, ben, m, c, Date.now() / 1000); gonder(SOHBET, { k: ben, m: m, c: c }, undefined, function () { var x = mesajlar[c]; if (x && !x.id) { x.id = 'g' + c; ciz(); } }); girdi.value = ''; ciz(); liste.scrollTop = liste.scrollHeight;
     if (ben === 'KucukHanim' && window.khBildir) window.khBildir('Küçük Hanım: ' + m.slice(0, 140), '💌 Yeni mesaj', 'love_letter', true);
     yolla.disabled = true; setTimeout(function () { yolla.disabled = false; }, 800);
   });
