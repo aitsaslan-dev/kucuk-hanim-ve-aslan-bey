@@ -624,7 +624,7 @@ footer{color:var(--mute)}
     if (!ben || !acik || document.visibilityState !== 'visible') return;
     var g = gorunen().filter(function (x) { return x.k !== ben && x.id; }); if (!g.length) return;
     var z = g[g.length - 1].zaman; if (z <= Math.max(okundu[ben], sonGorduBildirim)) return;
-    sonGorduBildirim = z; okundu[ben] = z; gonder(SOHBET, { k: ben, d: 'seen', z: z });
+    sonGorduBildirim = z; okundu[ben] = z; gonder(SOHBET, { k: ben, d: 'seen', z: z }, false);
   }
 
   // ---- arayüz ----
@@ -686,7 +686,7 @@ footer{color:var(--mute)}
   form.addEventListener('submit', function (e) {
     e.preventDefault(); var m = girdi.value.trim(); if (!m || !ben) return;
     var c = Math.random().toString(36).slice(2, 12);
-    ekle(null, ben, m, c, Date.now() / 1000); gonder(SOHBET, { k: ben, m: m, c: c }, undefined, function () { var x = mesajlar[c]; if (x && !x.id) { x.id = 'g' + c; ciz(); } }); girdi.value = ''; ciz(); liste.scrollTop = liste.scrollHeight;
+    ekle(null, ben, m, c, Date.now() / 1000); mesajYolla({ k: ben, m: m, c: c }); girdi.value = ''; ciz(); liste.scrollTop = liste.scrollHeight;
     if (ben === 'KucukHanim' && window.khBildir) window.khBildir('Küçük Hanım: ' + m.slice(0, 140), '💌 Yeni mesaj', 'love_letter', true);
     yolla.disabled = true; setTimeout(function () { yolla.disabled = false; }, 800);
   });
@@ -694,6 +694,16 @@ footer{color:var(--mute)}
   var sonYazma = 0;
   girdi.addEventListener('input', function () { var s = Date.now(); if (ben && s - sonYazma > 8000) { sonYazma = s; gonder(DURUM + '?cache=no', { k: ben, d: 'typing' }, false); } });
 
+  // Mesaj kuyruk sırası beklemeden hemen gider (keepalive yok: bazı telefon tarayıcıları keepalive isteğini ulaşsa bile "hata" sayıyordu).
+  // ✓ için iki yol: sunucu yanıtı ya da 2,5 ve 8 sn sonra sunucudan mesajın kendisini geri okumak. Gerçekten gitmezse kuyruğa düşer ve yeniden denenir.
+  function onayla(c) { var x = mesajlar[c]; if (x && !x.id) { x.id = 'g' + c; ciz(); } }
+  function mesajYolla(obj) {
+    var c = obj.c, govde = JSON.stringify(obj);
+    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (r.ok) onayla(c); else throw r.status; })
+      .catch(function () { setTimeout(function () { var x = mesajlar[c]; if (x && !x.id && window.khGonder) window.khGonder(SOHBET, govde, true, function () { onayla(c); }); }, 9000); });
+    setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla('5m', 3); }, 2500);
+    setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla('5m', 3); }, 8000);
+  }
   // ---- canlı bağlantı ----
   // Çevrim içi sinyali yalnızca sohbet paneli açıkken ve sayfa görünürken, dakikada bir gider (eskiden site açık durdukça 25 sn'de bir gidiyor, günlük ntfy kotasını bitiriyordu).
   function nabizAt() { if (ben && acik && document.visibilityState === 'visible') gonder(DURUM + '?cache=no', { k: ben, d: 'on' }, false); }
