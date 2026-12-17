@@ -122,7 +122,7 @@ body.locked{overflow:hidden}
     </section>
     <article>
       <h2>Bazı Muhteşem Anlar</h2>
-      <img src="muhtesem_anlar.jpg?v=2" data-yorum="muhtesem_anlar" data-baslik="Bazı Muhteşem Anlar" alt="Dört kare: mutfakta yan yana yemek yerken kahkahadan kıpkırmızı olan Küçük Hanım; dikiz aynasından onu izleyen Ayı; karşılıklı masalarda Küçük Hanım kahkaha atarken onu izleyen Ayı; tostçuda karşılıklı tost yerken Küçük Hanım'ın gözlerine bakan Ayı" style="display:block;width:100%;height:auto;border-radius:12px" loading="lazy">
+      <img src="muhtesem_anlar.jpg?v=2" data-gorsel="muhtesem_anlar" data-baslik="Bazı Muhteşem Anlar" alt="Dört kare: mutfakta yan yana yemek yerken kahkahadan kıpkırmızı olan Küçük Hanım; dikiz aynasından onu izleyen Ayı; karşılıklı masalarda Küçük Hanım kahkaha atarken onu izleyen Ayı; tostçuda karşılıklı tost yerken Küçük Hanım'ın gözlerine bakan Ayı" style="display:block;width:100%;height:auto;border-radius:12px" loading="lazy">
     </article>
     <article>
       <h2>Bölüm 24: Huzurun İçin</h2>
@@ -370,7 +370,7 @@ body.locked{overflow:hidden}
   var NTFY = 'https://ntfy.sh/' + VERI;
   var KEY = /^[a-z0-9_-]{1,40}$/;
   var veri = { begeni: {}, yorum: {} }, ekranlar = {};
-  function anahtar(v) { if (v.hasAttribute('data-yorum')) { var d = v.getAttribute('data-yorum'); return KEY.test(d) ? d : null; } var s = (v.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '').toLowerCase(); return KEY.test(s) ? s : null; }
+  function anahtar(v) { if (v.hasAttribute('data-gorsel')) { var d0 = v.getAttribute('data-gorsel'); return KEY.test(d0) ? d0 : null; } if (v.hasAttribute('data-yorum')) { var d = v.getAttribute('data-yorum'); return KEY.test(d) ? d : null; } var s = (v.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '').toLowerCase(); return KEY.test(s) ? s : null; }
   function baslik(v) { if (v.hasAttribute('data-baslik')) return v.getAttribute('data-baslik'); var h = v.closest('article') && v.closest('article').querySelector('h2'); return h ? h.textContent.trim() : 'Video'; }
   function zamanYaz(sn) {
     var f = Math.max(0, Date.now() / 1000 - sn);
@@ -429,7 +429,7 @@ body.locked{overflow:hidden}
     e.tum.textContent = e.acik ? 'Daha az göster' : 'Tümünü gör (' + ys.length + ')';
     e.tum.setAttribute('aria-expanded', e.acik ? 'true' : 'false');
   }
-  document.querySelectorAll('video, [data-yorum]').forEach(function (v) {
+  document.querySelectorAll('video, [data-yorum], [data-gorsel]').forEach(function (v) {
     var k = anahtar(v); if (!k || ekranlar[k]) return; var notMu = v.hasAttribute('data-yorum');
     var kutu = el('div', 'etk');
     var btn = el('button', 'begen'); btn.type = 'button';
