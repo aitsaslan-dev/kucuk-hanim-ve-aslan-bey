@@ -22,4 +22,17 @@ jobs:
                       except Exception: print(' ', z, 'okunamadı')
                   else:
                       print(' ', z, m.get('title', ''))
+          import random, time
+          tp = 'kh-test-' + ''.join(random.choice('abcdef0123456789') for _ in range(12))
+          try:
+              r = urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{tp}', data=b'deneme', method='POST'), timeout=30)
+              print('test gönderim durumu', r.status)
+          except Exception as e:
+              print('test gönderim HATA', e)
+          time.sleep(3)
+          r = urllib.request.urlopen(f'https://ntfy.sh/{tp}/json?poll=1&since=all', timeout=30)
+          print('test geri okuma:', len([x for x in r.read().decode().splitlines() if 'deneme' in x]))
+          for tp2 in ['kh-ab-veri-27b994745f0ea81e','kh-ab-fc82202a6af3ebbc']:
+              r = urllib.request.urlopen(f'https://ntfy.sh/{tp2}/json?poll=1&since=48h', timeout=30)
+              print(tp2[:10], '48h:', len([x for x in r.read().decode().splitlines() if '"message"' in x]))
           PY
