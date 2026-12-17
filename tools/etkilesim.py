@@ -1,6 +1,9 @@
 """ntfy'deki beğeni ve yorum mesajlarını data/etkilesim.json dosyasına işler.
 GitHub Actions her 10 dakikada bir çalıştırır. ntfy mesajları 12 saat tutar; bu dosya kalıcı kayıttır."""
-import json, re, sys, time, urllib.request
+import json, re, sys, time, urllib.request, urllib.parse
+
+# 17.12.2026: ntfy.sh tarayıcı gönderimlerini engelliyor; site ntfy.envs.net'e yazar. Bildirimler buradan ntfy.sh'ye aktarılır.
+KAYNAK = 'https://ntfy.envs.net'
 
 TOPIC = 'kh-ab-veri-27b994745f0ea81e'
 PATH = 'data/etkilesim.json'
@@ -42,7 +45,7 @@ def uygula(d, m):
 def main():
     d = json.load(open(PATH, encoding='utf-8'))
     since = str(d['son_zaman']) if d['son_zaman'] else 'all'
-    url = f'https://ntfy.sh/{TOPIC}/json?poll=1&since={since}'
+    url = f'{KAYNAK}/{TOPIC}/json?poll=1&since={since}'
     with urllib.request.urlopen(url, timeout=30) as r:
         satirlar = r.read().decode('utf-8').splitlines()
     msgs = [json.loads(s) for s in satirlar if s.strip()]
@@ -88,7 +91,7 @@ def sohbet():
     """Sohbet mesajlarını kalıcı dosyaya işler: en fazla son 10 mesaj, 24 saatten eskiler silinir."""
     d = json.load(open(SOHBET_PATH, encoding='utf-8'))
     since = str(d['son_zaman']) if d['son_zaman'] else 'all'
-    with urllib.request.urlopen(f'https://ntfy.sh/{SOHBET_TOPIC}/json?poll=1&since={since}', timeout=30) as r:
+    with urllib.request.urlopen(f'{KAYNAK}/{SOHBET_TOPIC}/json?poll=1&since={since}', timeout=30) as r:
         msgs = [json.loads(x) for x in r.read().decode('utf-8').splitlines() if x.strip()]
     msgs = sorted((m for m in msgs if m.get('event') == 'message'), key=lambda m: (m['time'], m['id']))
     eski, mevcut = set(d.get('son_idler', [])), {x['id'] for x in d['mesajlar']}
@@ -123,6 +126,38 @@ def sohbet():
     print('sohbet:', len(msgs), 'mesaj okundu, değişti:', degisti)
 
 
+BILDIRIM_TOPIC = 'kh-ab-fc82202a6af3ebbc'
+AKTARIM_PATH = 'data/aktarim.json'
+
+
+def bildirim_aktar():
+    """Site bildirimlerini (ntfy.envs.net) telefonun abone olduğu ntfy.sh konusuna aktarır; her biri bir kez."""
+    try:
+        a = json.load(open(AKTARIM_PATH, encoding='utf-8'))
+    except Exception:
+        a = {}
+    with urllib.request.urlopen(f'{KAYNAK}/{BILDIRIM_TOPIC}/json?poll=1&since=12h', timeout=30) as r:
+        ms = [json.loads(x) for x in r.read().decode('utf-8').splitlines() if x.strip()]
+    ms = sorted((m for m in ms if m.get('event') == 'message'), key=lambda m: (m['time'], m['id']))
+    n = 0
+    for m in ms:
+        if m['id'] in a:
+            continue
+        q = urllib.parse.urlencode({'title': m.get('title', ''), 'tags': ','.join(m.get('tags', [])), 'priority': m.get('priority', 3)})
+        try:
+            urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{BILDIRIM_TOPIC}?{q}', data=m.get('message', '').encode('utf-8'), method='POST'), timeout=30)
+        except Exception as e:
+            print('aktarım hatası:', e)
+            break
+        a[m['id']] = m['time']
+        n += 1
+        time.sleep(1)
+    a = {k: v for k, v in a.items() if v >= time.time() - 2 * OMUR}
+    json.dump(a, open(AKTARIM_PATH, 'w', encoding='utf-8'), separators=(',', ':'))
+    print('telefona aktarılan bildirim:', n)
+
+
 if __name__ == '__main__':
     main()
     sohbet()
+    bildirim_aktar()

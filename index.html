@@ -268,7 +268,9 @@ body.locked{overflow:hidden}
   <footer>Yeni bölümler yakında. ♛</footer>
 </div>
 <script>
-/* Güvenilir ntfy gönderimi. ntfy.sh ücretsiz kullanımda IP başına günde 250 mesaj ve kısa sürede 60 istek sınırı koyar;
+/* 17.12.2026: ntfy.sh tarayıcıdan gelen gönderimleri (Origin başlıklı istekleri) 403 ile engelliyor. Site artık ntfy.envs.net kullanır;
+   GitHub Actions oradaki bildirimleri telefonun abone olduğu ntfy.sh konusuna sunucudan aktarır.
+   Güvenilir ntfy gönderimi. ntfy.sh ücretsiz kullanımda IP başına günde 250 mesaj ve kısa sürede 60 istek sınırı koyar;
    sınıra takılan (429) ya da ağı kopan gönderimler eskiden sessizce kayboluyordu. Artık yanıt okunur, başarısız olan
    gönderim cihazda (localStorage) kuyrukta tutulur ve başarılı olana kadar yeniden denenir (sayfa sonra açılsa bile). */
 (function () {
@@ -281,7 +283,8 @@ body.locked{overflow:hidden}
       return r.ok ? 'ok' : (r.status === 429 || r.status >= 500 || r.status === 408 ? 'tekrar' : 'ok');
     }, function () { return 'tekrar'; });
   }
-  function tek(is) { return dene(is.u, is.b); }
+  // Cihazda eski adresle (ntfy.sh) bekleyen gönderimler de yeni sunucuya gider.
+  function tek(is) { return dene(String(is.u).replace('https://ntfy.sh/', 'https://ntfy.envs.net/'), is.b); }
   window.khBekleyen = function () { return oku().length; };
   function bosalt() {
     if (ucusta) return;
@@ -323,7 +326,7 @@ body.locked{overflow:hidden}
     if (sessiz()) return;
     var cihaz = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobil' : 'Bilgisayar';
     var oncelik = onemli ? 4 : 3;
-    var url = 'https://ntfy.sh/' + TOPIC + '?title=' + encodeURIComponent(ust || '▶ İzleniyor') + '&tags=' + encodeURIComponent(etiket || 'tv') + '&priority=' + oncelik;
+    var url = 'https://ntfy.envs.net/' + TOPIC + '?title=' + encodeURIComponent(ust || '▶ İzleniyor') + '&tags=' + encodeURIComponent(etiket || 'tv') + '&priority=' + oncelik;
     if (window.khGonder) window.khGonder(url, baslik + ' · ' + cihaz);
   }
   window.khBildir = bildir;
@@ -364,7 +367,7 @@ body.locked{overflow:hidden}
    Sayfa, kalıcı dosya + son 12 saatte ntfy'ye düşenleri birleştirerek gösterir. Her sayfa yüklemesinde her videoya bir beğeni hakkı. */
 (function () {
   var VERI = 'kh-ab-veri-27b994745f0ea81e';
-  var NTFY = 'https://ntfy.sh/' + VERI;
+  var NTFY = 'https://ntfy.envs.net/' + VERI;
   var KEY = /^[a-z0-9_-]{1,40}$/;
   var veri = { begeni: {}, yorum: {} }, ekranlar = {};
   function anahtar(v) { if (v.hasAttribute('data-gorsel')) { var d0 = v.getAttribute('data-gorsel'); return KEY.test(d0) ? d0 : null; } if (v.hasAttribute('data-yorum')) { var d = v.getAttribute('data-yorum'); return KEY.test(d) ? d : null; } var s = (v.getAttribute('src') || '').split('?')[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '').toLowerCase(); return KEY.test(s) ? s : null; }
@@ -542,7 +545,7 @@ body.locked{overflow:hidden}
 /* Konuşma paneli: KucukHanim ve Ayi şifresiz girer. Mesajlar ntfy.sh üzerinden anında gider;
    GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, en fazla son 10 mesaj görünür. */
 (function () {
-  var SOHBET = 'https://ntfy.sh/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.sh/kh-ab-durum-23ebacd28e5436f3';
+  var SOHBET = 'https://ntfy.envs.net/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.envs.net/kh-ab-durum-23ebacd28e5436f3';
   var KISI = { KucukHanim: { ad: 'Küçük Hanım', ikon: '👑' }, Ayi: { ad: 'Ayı', ikon: '🐻' } };
   var OMUR = 86400, SAYI = 10;
   var mesajlar = {}, okundu = { KucukHanim: 0, Ayi: 0 }, sonGorduBildirim = 0, ben = null, oSon = 0, oYaziyor = 0, kanal = null, durumKanal = null, nabiz = null, acik = false;
