@@ -784,11 +784,11 @@ footer{color:var(--mute)}
 </script>
 <script>
 /* Konuşma paneli: KucukHanim ve Ayi şifresiz girer. Mesajlar ntfy.sh üzerinden anında gider;
-   GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, yalnızca son 10 mesaj görünür; 11. ve daha eskisi her zaman silinir (cihaz yedeği ve kalıcı dosya dahil). */
+   GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, yalnızca son 30 mesaj görünür; 31. ve daha eskisi her zaman silinir (cihaz yedeği ve kalıcı dosya dahil). */
 (function () {
   var SOHBET = 'https://ntfy.envs.net/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.envs.net/kh-ab-durum-23ebacd28e5436f3';
   var KISI = { KucukHanim: { ad: 'Küçük Hanım', ikon: '👑' }, Ayi: { ad: 'Ayı', ikon: '🐻' } };
-  var OMUR = 86400, SAYI = 10; /* kullanıcı isteği: yalnızca son 10 mesaj */
+  var OMUR = 86400, SAYI = 30; /* kullanıcı isteği: yalnızca son 30 mesaj */
   var mesajlar = {}, okundu = { KucukHanim: 0, Ayi: 0 }, sonGorduBildirim = 0, ben = null, oSon = 0, oYaziyor = 0, kanal = null, durumKanal = null, nabiz = null, acik = false;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -934,7 +934,7 @@ footer{color:var(--mute)}
   Object.keys(KISI).forEach(function (k) { var b = el('button', null, KISI[k].ikon + ' ' + k); b.type = 'button'; b.addEventListener('click', function () { girisYap(k); }); giris.appendChild(b); });
   var liste = el('div', 'sb-liste'); liste.setAttribute('role', 'log'); liste.setAttribute('aria-live', 'polite');
   var yaziyor = el('div', 'sb-yaziyor');
-  var not = el('div', 'sb-not', '⏳ Yalnızca son 10 mesaj görünür, eskisi silinir');
+  var not = el('div', 'sb-not', '⏳ Yalnızca son 30 mesaj görünür, eskisi silinir');
   var form = el('form', 'sb-form'), girdi = el('textarea'), yolla = el('button', null, 'Gönder');
   girdi.maxLength = 1000; girdi.rows = 1; girdi.placeholder = 'Mesaj yaz…'; girdi.setAttribute('aria-label', 'Mesaj'); yolla.type = 'submit';
   var ifbtn = el('button', 'sb-ifbtn', '😊'); ifbtn.type = 'button'; ifbtn.setAttribute('aria-label', 'İfade ve hareketli resim seç'); ifbtn.setAttribute('aria-expanded', 'false');
