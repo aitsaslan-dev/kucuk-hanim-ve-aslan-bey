@@ -870,12 +870,16 @@ footer{color:var(--mute)}
     return p;
   }
   // ---- fotoğraf: telefonda küçültülür, ntfy'nin 4 KB mesaj sınırı yüzünden parçalara bölünüp ayrı bir konuya gider; sohbete yalnızca [[foto:kimlik:parça]] düşer ----
-  var FOTO = 'https://ntfy.envs.net/kh-ab-foto-6c1d93b0e27a45f8', FOTORE = /^\[\[foto:([a-z0-9]{8,16}):(\d{1,2})\]\]$/, PARCA = 3500, fotoDurum = {}, fotoParca = {}, fotoCekiliyor = 0;
+  /* Ayrı foto konusu açılamıyor: ntfy.envs.net yeni konu açmayı kapattı (429 "total number of topics"). Parçalar var olan durum konusundan gider. */
+  var FOTO = DURUM, FOTORE = /^\[\[foto:([a-z0-9]{8,16}):(\d{1,2})\]\]$/, PARCA = 3500, fotoDurum = {}, fotoParca = {}, fotoCekiliyor = 0;
   function fotoOku(id) { try { return ls('sb-foto-' + id); } catch (e) { return null; } }
   function fotoYaz(id, v) { try { ls('sb-foto-' + id, v); } catch (e) {} }
   function fotoTemizle(g) { try { var tut = {}; g.forEach(function (x) { var f = FOTORE.exec(x.m); if (f) tut[f[1]] = 1; }); for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf('sb-foto-') === 0 && !tut[k.slice(8)]) localStorage.removeItem(k); } } catch (e) {} }
   function fotoGetir(id, n) {
-    if (fotoDurum[id] === 'yok' || fotoDurum[id] === 'ok') return; var simdi = Date.now(); if (simdi - fotoCekiliyor < 4000) { setTimeout(function () { fotoGetir(id, n); }, 4200); return; } fotoCekiliyor = simdi;
+    if (fotoDurum[id] === 'yok' || fotoDurum[id] === 'ok') return;
+    var hp = fotoParca[id] || {}, hv = '', htam = true; for (var hi = 0; hi < n; hi++) { if (hp[hi] == null) { htam = false; break; } hv += hp[hi]; }
+    if (htam && hv.indexOf('data:image/') === 0) { fotoYaz(id, hv); fotoDurum[id] = 'ok'; setTimeout(ciz, 0); return; }
+    var simdi = Date.now(); if (simdi - fotoCekiliyor < 4000) { setTimeout(function () { fotoGetir(id, n); }, 4200); return; } fotoCekiliyor = simdi;
     fetch(FOTO + '/json?poll=1&since=24h').then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (t) {
       t.split('\n').forEach(function (l) { var m, b; try { m = JSON.parse(l); b = JSON.parse(m.message); } catch (x) { return; } if (!b || !b.f || typeof b.d !== 'string') return; (fotoParca[b.f] = fotoParca[b.f] || {})[b.i] = b.d; });
       var p = fotoParca[id] || {}, tam = true, v = ''; for (var i = 0; i < n; i++) { if (p[i] == null) { tam = false; break; } v += p[i]; }
@@ -904,7 +908,7 @@ footer{color:var(--mute)}
       var zincir = Promise.resolve();
       for (var i = 0; i < n; i++) (function (i) { zincir = zincir.then(function () { return parcaYolla(JSON.stringify({ f: id, i: i, n: n, d: veri.slice(i * PARCA, (i + 1) * PARCA) }), 0); }).then(function () { return new Promise(function (ok) { setTimeout(ok, 250); }); }); })(i);
       zincir.then(function () { mesajYolla(r ? { k: ben, m: m, c: c, r: r } : { k: ben, m: m, c: c }); if (ben === 'KucukHanim' && window.khBildir) window.khBildir('Küçük Hanım: 📷 Fotoğraf', '💌 Yeni mesaj', 'love_letter', true); })
-        .catch(function () { delete mesajlar[c]; ciz(); alert('Fotoğraf gönderilemedi, bağlantını kontrol edip tekrar dene.'); });
+        .catch(function () { delete mesajlar[c]; ciz(); alert('Fotoğraf gönderilemedi (sunucu kabul etmedi). Biraz sonra tekrar dene.'); });
     }).catch(function () { alert('Bu fotoğraf açılamadı. Başka bir fotoğraf dene.'); });
   }
   function isikKutusu(v) { var k = el('div', 'sb-isik'), im = el('img'); im.src = v; im.alt = 'Fotoğraf'; k.appendChild(im); k.addEventListener('click', function () { k.remove(); }); document.body.appendChild(k); }
@@ -1049,6 +1053,7 @@ footer{color:var(--mute)}
       durumKanal = new EventSource(DURUM + '/sse');
       durumKanal.onmessage = function (e) {
         var m, b; try { m = JSON.parse(e.data); b = JSON.parse(m.message); } catch (x) { return; }
+        if (b && b.f && typeof b.d === 'string' && b.i >= 0) { (fotoParca[b.f] = fotoParca[b.f] || {})[b.i] = b.d; return; }
         if (!b || b.k !== diger()) return;
         if (b.d === 'on') { oSon = m.time; if (!oYaziyor) {} } else if (b.d === 'typing') { oSon = m.time; oYaziyor = m.time; } else if (b.d === 'off') { oSon = m.time - 120; oYaziyor = 0; } else if (b.d === 'titret') { oSon = m.time; if (Date.now() / 1000 - m.time < 60) { if (!acik) ac.click(); titret(b.k); } }
         durumCiz();

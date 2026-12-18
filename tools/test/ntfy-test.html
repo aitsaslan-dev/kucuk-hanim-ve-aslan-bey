@@ -1,12 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>ntfy test</title><pre id="o">çalışıyor…</pre>
+<!doctype html><meta charset="utf-8"><title>ntfy test 2</title><pre id="o">çalışıyor…</pre>
 <script>
-var T='https://ntfy.envs.net/kh-ab-test-'+Math.random().toString(36).slice(2,10), o=document.getElementById('o'), out=[];
-function yaz(s){out.push(s);o.textContent=out.join('\n');}
-function pad(n){var s='';while(s.length<n)s+='QUJDRA==';return s.slice(0,n);}
-async function tek(n){try{var r=await fetch(T,{method:'POST',body:JSON.stringify({f:'t',i:0,n:1,d:'data:image/jpeg;base64,'+pad(n)})});var t=await r.text();yaz('boyut '+n+' -> '+r.status+' '+t.slice(0,160).replace(/\s+/g,' '));}catch(e){yaz('boyut '+n+' -> HATA '+e);}}
-(async function(){for(const n of [500,2000,3000,3400,3500,3900,4200,6000]) await tek(n);
- var ok=0,kod={};for(let i=0;i<14;i++){try{var r=await fetch(T,{method:'POST',body:JSON.stringify({f:'s',i:i,n:14,d:pad(3500)})});kod[r.status]=(kod[r.status]||0)+1;}catch(e){kod.hata=(kod.hata||0)+1;}await new Promise(r=>setTimeout(r,250));}
- yaz('14 parça seri: '+JSON.stringify(kod));
- try{var r=await fetch(T,{method:'PUT',headers:{'Filename':'x.jpg'},body:new Blob([new Uint8Array(20000)])});yaz('ek dosya PUT -> '+r.status+' '+(await r.text()).slice(0,200));}catch(e){yaz('PUT HATA '+e);}
- yaz('BİTTİ');})();
+(async function(){var o=document.getElementById('o');try{var s='';while(s.length<3500)s+='QUJD';var r=await fetch('https://ntfy.envs.net/kh-ab-durum-23ebacd28e5436f3',{method:'POST',body:JSON.stringify({f:'testparca',i:0,n:1,d:s})});o.textContent='durum parca -> '+r.status+' '+(await r.text()).slice(0,120)+'\nBİTTİ';}catch(e){o.textContent='HATA '+e+'\nBİTTİ';}})();
 </script>
