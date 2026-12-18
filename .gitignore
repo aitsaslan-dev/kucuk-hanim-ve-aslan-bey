@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+tools/avrupa_motoru/info.json
+tools/avrupa_motoru/music.wav
+tools/avrupa_motoru/stills/
+tools/avrupa_motoru/*.part.mp4
