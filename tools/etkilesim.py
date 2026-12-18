@@ -125,7 +125,11 @@ def sohbet():
             if z > ok.get(b['k'], 0):
                 ok[b['k']] = z
         elif isinstance(b, dict) and b.get('k') in KISILER and str(b.get('m', '')).strip() and m['id'] not in mevcut:
-            d['mesajlar'].append({'id': m['id'], 'k': b['k'], 'm': str(b['m']).strip()[:1000], 'c': str(b.get('c', ''))[:20], 'zaman': m['time']})
+            kayit = {'id': m['id'], 'k': b['k'], 'm': str(b['m']).strip()[:1000], 'c': str(b.get('c', ''))[:20], 'zaman': m['time']}
+            r = b.get('r')
+            if isinstance(r, dict) and r.get('k') in KISILER and str(r.get('m', '')).strip():
+                kayit['r'] = {'k': r['k'], 'm': str(r['m']).strip()[:90], 'c': str(r.get('c', ''))[:24]}
+            d['mesajlar'].append(kayit)
         if m['time'] > d['son_zaman']:
             d['son_zaman'], d['son_idler'] = m['time'], []
         d['son_idler'].append(m['id'])
