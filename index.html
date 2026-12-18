@@ -818,7 +818,9 @@ footer{color:var(--mute)}
     var b; try { b = JSON.parse(m.message); } catch (e) { return false; }
     if (!b || !KISI[b.k]) return false;
     if (b.d === 'seen') { var z = +b.z || 0; if (z > okundu[b.k]) { okundu[b.k] = z; return true; } return false; }
-    var yeni = ekle(m.id, b.k, String(b.m || '').trim(), b.c, m.time, b.r); if (yeni) efektKontrol(String(b.m || '').trim(), m.time, b.k); return yeni;
+    if (b.k !== ben && m.time > oSon) oSon = m.time;
+    var gz = +b.z || 0, gyeni = false; if (gz > okundu[b.k]) { okundu[b.k] = gz; gyeni = true; }
+    var yeni = ekle(m.id, b.k, String(b.m || '').trim(), b.c, m.time, b.r); if (yeni) efektKontrol(String(b.m || '').trim(), m.time, b.k); return yeni || gyeni;
   }
   // panel açık ve sayfa görünürken karşı tarafın mesajlarını "görüldü" yap
   function gorduGonder() {
@@ -826,10 +828,10 @@ footer{color:var(--mute)}
     var g = gorunen().filter(function (x) { return x.k !== ben && x.id; }); if (!g.length) return;
     var z = g[g.length - 1].zaman; if (z <= Math.max(okundu[ben], sonGorduBildirim)) return;
     sonGorduBildirim = z; okundu[ben] = z; gorduBekleyen = z;
-    if (gorduZaman) return; var bekle = Math.max(0, 12000 - (Date.now() - gorduSon));
-    gorduZaman = setTimeout(function () { gorduZaman = null; gorduSon = Date.now(); gonder(SOHBET, { k: ben, d: 'seen', z: gorduBekleyen }, false); }, bekle);
+    if (gorduZaman) return; var bekle = Math.max(4000, 60000 - (Date.now() - gorduSon));
+    gorduZaman = setTimeout(function () { gorduZaman = null; if (gorduBekleyen <= gorduGiden) return; gorduSon = Date.now(); gorduGiden = gorduBekleyen; gonder(SOHBET, { k: ben, d: 'seen', z: gorduBekleyen }, false); }, bekle);
   }
-  var gorduZaman = null, gorduSon = 0, gorduBekleyen = 0; /* sunucu IP başına istek sınırı (429) koyuyor: görüldü bilgisi seyrek gider */
+  var gorduZaman = null, gorduSon = 0, gorduBekleyen = 0, gorduGiden = 0; /* sunucu IP başına istek sınırı (429) koyuyor: görüldü bilgisi seyrek gider */
 
   // ---- hareketli ifadeler (MSN tarzı): ':)' gibi kodlar yazının içinde hareketli resme döner; [[gif:ad]] büyük tek ifade ----
   var IFADE = [["gul",":)"],["kahkaha",":D"],["goz",";)"],["uzgun",":("],["dil",":P"],["kalp","<3"],["opucuk",":*"],["saskin",":O"],["kizgin",":@"],["utangac",":$"],["havali","8)"],["uyku","|-)"],["seytan",">:)"],["melek","O:)"],["kirik","</3"],["dans","(dans)"],["ayi","(ayi)"],["tac","(tac)"],["cicek","(cicek)"],["parfum","(parfum)"],["bocek","(bocek)"],["ates","(ates)"],["parti","(parti)"],["huni","(huni)"]];
@@ -932,7 +934,7 @@ footer{color:var(--mute)}
   var kapat = el('button', 'sb-kapat', '×'); kapat.type = 'button'; kapat.setAttribute('aria-label', 'Paneli kapat');
   var tazeBtn = el('button', 'sb-kucuk', '🔄'); tazeBtn.type = 'button'; tazeBtn.title = 'Sohbeti yenile'; tazeBtn.setAttribute('aria-label', 'Sohbeti sunucudan yeniden yükle');
   ust.appendChild(bas); ust.appendChild(tazeBtn); ust.appendChild(cikis); ust.appendChild(kapat);
-  tazeBtn.addEventListener('click', function () { tazeBtn.disabled = true; tazeBtn.textContent = '⏳'; if (kanal) { try { kanal.close(); } catch (e) {} kanal = null; } if (durumKanal) { try { durumKanal.close(); } catch (e) {} durumKanal = null; } canliBasla();
+  tazeBtn.addEventListener('click', function () { tazeBtn.disabled = true; tazeBtn.textContent = '⏳'; if (kanal) { try { kanal.close(); } catch (e) {} kanal = null; durumKanal = null; } canliBasla();
     Promise.resolve(yokla('12h', 2)).then(function () { tazeBtn.textContent = '✓'; setTimeout(function () { tazeBtn.textContent = '🔄'; tazeBtn.disabled = false; }, 1500); }); });
   var giris = el('div', 'sb-giris'); giris.appendChild(el('p', null, 'Kim olarak gireceksin?'));
   Object.keys(KISI).forEach(function (k) { var b = el('button', null, KISI[k].ikon + ' ' + k); b.type = 'button'; b.addEventListener('click', function () { girisYap(k); }); giris.appendChild(b); });
@@ -1000,7 +1002,7 @@ footer{color:var(--mute)}
   }
   function durumCiz() {
     if (!ben) return;
-    var o = KISI[diger()], simdi = Date.now() / 1000, cevrim = simdi - oSon < 140;
+    var o = KISI[diger()], simdi = Date.now() / 1000, cevrim = simdi - oSon < 400;
     baslik.textContent = o.ikon + ' ' + o.ad; nokta.className = 'sb-nokta' + (cevrim ? ' on' : '');
     durumYazi.textContent = cevrim ? 'çevrim içi' : oSon ? 'son görülme ' + saat(oSon) : 'çevrim dışı';
     yaziyor.textContent = simdi - oYaziyor < 5 ? o.ad + ' yazıyor…' : '';
@@ -1022,7 +1024,7 @@ footer{color:var(--mute)}
   function mesajGonderMetin(m) {
     if (!m || !ben) return;
     var c = Math.random().toString(36).slice(2, 12);
-    var r = yanitAl(); ekle(null, ben, m, c, Date.now() / 1000, r); mesajYolla(r ? { k: ben, m: m, c: c, r: r } : { k: ben, m: m, c: c }); ciz(); liste.scrollTop = liste.scrollHeight;
+    var r = yanitAl(), ob = { k: ben, m: m, c: c }; if (r) ob.r = r; if (okundu[ben] > gorduGiden) { ob.z = okundu[ben]; gorduGiden = okundu[ben]; } ekle(null, ben, m, c, Date.now() / 1000, r); mesajYolla(ob); ciz(); liste.scrollTop = liste.scrollHeight;
     if (ben === 'KucukHanim' && window.khBildir && Date.now() - sonBildirim > 180000) { sonBildirim = Date.now(); window.khBildir('Küçük Hanım: ' + ozetMetin(m).slice(0, 140), '💌 Yeni mesaj', 'love_letter', true); }
   }
   var sonBildirim = 0;
@@ -1037,28 +1039,29 @@ footer{color:var(--mute)}
   titBtn.addEventListener('click', function () { var s = Date.now(); if (!ben || s - sonTitret < 10000) return; sonTitret = s; gonder(DURUM + '?cache=no', { k: ben, d: 'titret' }, false); titret(null); });
   girdi.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
   var sonYazma = 0;
-  girdi.addEventListener('input', function () { var s = Date.now(); if (ben && s - sonYazma > 8000) { sonYazma = s; gonder(DURUM + '?cache=no', { k: ben, d: 'typing' }, false); } });
+  girdi.addEventListener('input', function () { var s = Date.now(); if (ben && s - sonYazma > 20000 && Date.now() >= sakinlik) { sonYazma = s; gonder(DURUM + '?cache=no', { k: ben, d: 'typing' }, false); } });
 
   // Mesaj kuyruk sırası beklemeden hemen gider (keepalive yok: bazı telefon tarayıcıları keepalive isteğini ulaşsa bile "hata" sayıyordu).
   // ✓ için iki yol: sunucu yanıtı ya da 2,5 ve 8 sn sonra sunucudan mesajın kendisini geri okumak. Gerçekten gitmezse kuyruğa düşer ve yeniden denenir.
   function onayla(c, cevap) { var x = mesajlar[c]; if (!x) return; if (cevap && cevap.id && cevap.time) { if (!x.id || x.gecici) { x.id = cevap.id; x.zaman = cevap.time; x.gecici = false; ciz(); } } else if (!x.id) { x.id = 'g' + c; x.gecici = true; ciz(); } }
   // Mesaj hemen gider; olmazsa önce sunucuda var mı diye bakılır (çift gitmesin), yoksa 2-4-8-15-20 sn arayla yeniden denenir.
   // Sunucu 429 (istek sınırı) derse 30 sn boyunca görüldü/yazıyor/çevrim içi sinyalleri susturulur ki mesajlar önce geçsin.
-  var sakinlik = 0, uyariZaman = null;
+  var sakinlik = 0, uyariZaman = null, sonKod = '';
   function uyari(metin) { clearTimeout(uyariZaman); uyariKutu.textContent = metin || ''; uyariKutu.hidden = !metin; if (metin) uyariZaman = setTimeout(function () { uyariKutu.hidden = true; }, 25000); }
   function mesajYolla(obj, n) {
     n = n || 0; var c = obj.c, govde = JSON.stringify(obj);
-    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) throw r.status; onayla(c); if (n) uyari(''); return r.json().then(function (j) { onayla(c, j); }, function () {}); })
+    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) return r.text().then(function (t) { sonKod = (String(t).match(/"code":(\d+)/) || [])[1] || ''; throw r.status; }, function () { throw r.status; }); onayla(c); if (n) uyari(''); return r.json().then(function (j) { onayla(c, j); }, function () {}); })
       .catch(function (e) {
-        var x = mesajlar[c]; if (!x || (x.id && !x.gecici)) return;
+        if (e && e.then) e = 0; var x = mesajlar[c]; if (!x || (x.id && !x.gecici)) return;
         if (e === 429) sakinlik = Date.now() + 30000;
-        uyari(e === 429 ? '⚠️ Sunucu yoğun (429), mesajın birkaç saniye içinde yeniden gönderilecek…' : '⚠️ Bağlantı sorunu' + (typeof e === 'number' ? ' (' + e + ')' : '') + ', mesajın yeniden gönderiliyor…');
+        uyari(e === 429 ? '⚠️ Sunucu yoğun (429' + (sonKod ? '/' + sonKod : '') + '), mesajın kendiliğinden yeniden gönderilecek…' : '⚠️ Bağlantı sorunu' + (typeof e === 'number' ? ' (' + e + ')' : '') + ', mesajın yeniden gönderiliyor…');
+        var acikRet = typeof e === 'number' && e >= 400 && e < 500;
         setTimeout(function () {
-          Promise.resolve(yokla(bosluk(), 3)).then(function () {
+          Promise.resolve(acikRet ? null : yokla(bosluk(), 3)).then(function () {
             var y = mesajlar[c]; if (!y || (y.id && !y.gecici)) { uyari(''); return; }
             if (n < 40) mesajYolla(obj, n + 1); else if (window.khGonder) window.khGonder(SOHBET, govde, true, function () { onayla(c); });
           });
-        }, [2000, 4000, 8000, 15000][Math.min(n, 3)] + (n > 3 ? 5000 : 0));
+        }, e === 429 ? [8000, 15000, 30000, 45000, 60000][Math.min(n, 4)] : [2000, 4000, 8000, 15000][Math.min(n, 3)] + (n > 3 ? 5000 : 0));
       });
     if (!n) setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla(bosluk(), 3); }, 3000);
   }
@@ -1066,25 +1069,27 @@ footer{color:var(--mute)}
   // ---- canlı bağlantı ----
   // Çevrim içi sinyali yalnızca sohbet paneli açıkken ve sayfa görünürken, dakikada bir gider (eskiden site açık durdukça 25 sn'de bir gidiyor, günlük ntfy kotasını bitiriyordu).
   function nabizAt() { if (ben && acik && document.visibilityState === 'visible') gonder(DURUM + '?cache=no', { k: ben, d: 'on' }, false); }
+  function durumIsle(m) {
+    var b; try { b = JSON.parse(m.message); } catch (x) { return; }
+    if (b && b.f && typeof b.d === 'string' && b.i >= 0) { (fotoParca[b.f] = fotoParca[b.f] || {})[b.i] = b.d; return; }
+    if (!b || b.k !== diger()) return;
+    if (b.d === 'on') { oSon = m.time; } else if (b.d === 'typing') { oSon = m.time; oYaziyor = m.time; } else if (b.d === 'off') { oSon = m.time - 300; oYaziyor = 0; } else if (b.d === 'titret') { oSon = m.time; if (Date.now() / 1000 - m.time < 60) { if (!acik) ac.click(); titret(b.k); } }
+    durumCiz();
+  }
+  // Sohbet ve durum konuları TEK bağlantıdan dinlenir (sunucunun IP başına istek/bağlantı sınırını daha az zorlar).
   function canliBasla() {
     if (!kanal && window.EventSource) {
-      kanal = new EventSource(SOHBET + '/sse');
-      kanal.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.event !== 'message') return; if (m.time > sonPoll) sonPoll = m.time; if (ntfyMesaj(m)) ciz(); };
-      kanal.onerror = function () { if (kanal && kanal.readyState === 2) { kanal = null; setTimeout(function () { canliBasla(); yokla(bosluk(), 2); }, 3000); } };
+      kanal = new EventSource('https://ntfy.envs.net/' + SOHBET.split('/').pop() + ',' + DURUM.split('/').pop() + '/sse');
+      kanal.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.event !== 'message') return;
+        if (m.topic && DURUM.slice(-m.topic.length) === m.topic) { durumIsle(m); return; }
+        if (m.time > sonPoll) sonPoll = m.time; if (ntfyMesaj(m)) ciz(); };
+      kanal.onerror = function () { if (kanal && kanal.readyState === 2) { kanal = null; setTimeout(function () { canliBasla(); yokla(bosluk(), 2); }, 5000); } };
+      durumKanal = kanal;
     }
-    if (ben && !durumKanal && window.EventSource) {
-      durumKanal = new EventSource(DURUM + '/sse');
-      durumKanal.onmessage = function (e) {
-        var m, b; try { m = JSON.parse(e.data); b = JSON.parse(m.message); } catch (x) { return; }
-        if (b && b.f && typeof b.d === 'string' && b.i >= 0) { (fotoParca[b.f] = fotoParca[b.f] || {})[b.i] = b.d; return; }
-        if (!b || b.k !== diger()) return;
-        if (b.d === 'on') { oSon = m.time; if (!oYaziyor) {} } else if (b.d === 'typing') { oSon = m.time; oYaziyor = m.time; } else if (b.d === 'off') { oSon = m.time - 120; oYaziyor = 0; } else if (b.d === 'titret') { oSon = m.time; if (Date.now() / 1000 - m.time < 60) { if (!acik) ac.click(); titret(b.k); } }
-        durumCiz();
-      };
-    }
-    if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 60000); }
+    if (ben && !nabiz) { nabizAt(); nabiz = setInterval(nabizAt, 180000); }
   }
-  function kanalTazele() { if (kanal && kanal.readyState === 2) kanal = null; if (durumKanal && durumKanal.readyState === 2) durumKanal = null; canliBasla(); }
+
+  function kanalTazele() { if (kanal && kanal.readyState === 2) { kanal = null; durumKanal = null; } canliBasla(); }
   setInterval(durumCiz, 3000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { nabizAt(); gorduGonder(); } else if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
   window.addEventListener('pagehide', function () { if (ben && acik) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
