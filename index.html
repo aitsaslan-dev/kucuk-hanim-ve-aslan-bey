@@ -598,6 +598,7 @@ footer{color:var(--mute)}
 .sb-link{color:inherit;text-decoration:underline;overflow-wrap:anywhere;font-weight:700}
 .sb-msj.instali{max-width:92%;width:340px}
 .sb-insta{display:block;width:100%;height:560px;border:0;border-radius:12px;margin-top:6px;background:#fff}
+.sb-uyari{padding:6px 12px;font:700 12.5px Nunito,system-ui,sans-serif;color:#7a3a00;background:#fff1d6;border-top:1px solid #f2d39a}
 .kh-efekt{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;cursor:pointer}
 .sb-msj.efektli{background:linear-gradient(135deg,#2a1450,#7a2a6a)!important;border-color:transparent!important;color:#fff!important;text-align:center;min-width:150px}
 .sb-msj.efektli .eik{font-size:40px;line-height:1;display:block}
@@ -793,7 +794,7 @@ footer{color:var(--mute)}
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function diger() { return ben === 'Ayi' ? 'KucukHanim' : 'Ayi'; }
-  function gonder(url, obj, kalici, bitti) { if (window.khGonder) window.khGonder(url, JSON.stringify(obj), kalici, bitti); }
+  function gonder(url, obj, kalici, bitti) { if (kalici === false && Date.now() < sakinlik) return; if (window.khGonder) window.khGonder(url, JSON.stringify(obj), kalici, bitti); }
   function saat(sn) { return new Date(sn * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
   function ekle(id, k, m, c, zaman, r) {
     if (!KISI[k] || !m) return false;
@@ -967,7 +968,8 @@ footer{color:var(--mute)}
   function secAc(ac2) { if (ac2) [].forEach.call(secici.querySelectorAll('img[data-src]'), function (i) { i.src = i.dataset.src; i.removeAttribute('data-src'); }); secici.hidden = !ac2; ifbtn.setAttribute('aria-expanded', ac2 ? 'true' : 'false'); if (ac2) liste.scrollTop = liste.scrollHeight; }
   ifbtn.addEventListener('click', function () { secAc(secici.hidden); });
   [[s3, izg3], [s1, izg1], [s2, izg2]].forEach(function (x, i, h) { x[0].addEventListener('click', function () { h.forEach(function (y) { y[0].className = y === x ? 'on' : ''; y[1].hidden = y !== x; }); }); });
-  [ust, giris, liste, yaziyor, not, secici, yanitbar, form].forEach(function (x) { panel.appendChild(x); });
+  var uyariKutu = el('div', 'sb-uyari'); uyariKutu.hidden = true; uyariKutu.setAttribute('role', 'status');
+  [ust, giris, liste, yaziyor, not, uyariKutu, secici, yanitbar, form].forEach(function (x) { panel.appendChild(x); });
   document.body.appendChild(ac); document.body.appendChild(panel);
 
   var ilkCizim = true;
@@ -1040,13 +1042,27 @@ footer{color:var(--mute)}
   // Mesaj kuyruk sırası beklemeden hemen gider (keepalive yok: bazı telefon tarayıcıları keepalive isteğini ulaşsa bile "hata" sayıyordu).
   // ✓ için iki yol: sunucu yanıtı ya da 2,5 ve 8 sn sonra sunucudan mesajın kendisini geri okumak. Gerçekten gitmezse kuyruğa düşer ve yeniden denenir.
   function onayla(c, cevap) { var x = mesajlar[c]; if (!x) return; if (cevap && cevap.id && cevap.time) { if (!x.id || x.gecici) { x.id = cevap.id; x.zaman = cevap.time; x.gecici = false; ciz(); } } else if (!x.id) { x.id = 'g' + c; x.gecici = true; ciz(); } }
-  function mesajYolla(obj) {
-    var c = obj.c, govde = JSON.stringify(obj);
-    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) throw r.status; onayla(c); return r.json().then(function (j) { onayla(c, j); }, function () {}); })
-      .catch(function () { setTimeout(function () { var x = mesajlar[c]; if (x && !x.id && window.khGonder) window.khGonder(SOHBET, govde, true, function () { onayla(c); }); }, 9000); });
-    setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla('5m', 3); }, 2500);
-    setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla('5m', 3); }, 8000);
+  // Mesaj hemen gider; olmazsa önce sunucuda var mı diye bakılır (çift gitmesin), yoksa 2-4-8-15-20 sn arayla yeniden denenir.
+  // Sunucu 429 (istek sınırı) derse 30 sn boyunca görüldü/yazıyor/çevrim içi sinyalleri susturulur ki mesajlar önce geçsin.
+  var sakinlik = 0, uyariZaman = null;
+  function uyari(metin) { clearTimeout(uyariZaman); uyariKutu.textContent = metin || ''; uyariKutu.hidden = !metin; if (metin) uyariZaman = setTimeout(function () { uyariKutu.hidden = true; }, 25000); }
+  function mesajYolla(obj, n) {
+    n = n || 0; var c = obj.c, govde = JSON.stringify(obj);
+    fetch(SOHBET, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) throw r.status; onayla(c); if (n) uyari(''); return r.json().then(function (j) { onayla(c, j); }, function () {}); })
+      .catch(function (e) {
+        var x = mesajlar[c]; if (!x || (x.id && !x.gecici)) return;
+        if (e === 429) sakinlik = Date.now() + 30000;
+        uyari(e === 429 ? '⚠️ Sunucu yoğun (429), mesajın birkaç saniye içinde yeniden gönderilecek…' : '⚠️ Bağlantı sorunu' + (typeof e === 'number' ? ' (' + e + ')' : '') + ', mesajın yeniden gönderiliyor…');
+        setTimeout(function () {
+          Promise.resolve(yokla(bosluk(), 3)).then(function () {
+            var y = mesajlar[c]; if (!y || (y.id && !y.gecici)) { uyari(''); return; }
+            if (n < 40) mesajYolla(obj, n + 1); else if (window.khGonder) window.khGonder(SOHBET, govde, true, function () { onayla(c); });
+          });
+        }, [2000, 4000, 8000, 15000][Math.min(n, 3)] + (n > 3 ? 5000 : 0));
+      });
+    if (!n) setTimeout(function () { if (mesajlar[c] && !mesajlar[c].id) yokla(bosluk(), 3); }, 3000);
   }
+
   // ---- canlı bağlantı ----
   // Çevrim içi sinyali yalnızca sohbet paneli açıkken ve sayfa görünürken, dakikada bir gider (eskiden site açık durdukça 25 sn'de bir gidiyor, günlük ntfy kotasını bitiriyordu).
   function nabizAt() { if (ben && acik && document.visibilityState === 'visible') gonder(DURUM + '?cache=no', { k: ben, d: 'on' }, false); }
@@ -1113,7 +1129,7 @@ footer{color:var(--mute)}
   setTimeout(surumKontrol, 8000); setInterval(surumKontrol, 120000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') surumKontrol(); });
   try { if (sessionStorage.getItem('sb-yeniden-ac') === '1') { sessionStorage.removeItem('sb-yeniden-ac'); var ky = +(sessionStorage.getItem('sb-kaydir') || 0); setTimeout(function () { window.scrollTo(0, ky); ac.click(); }, 300); } } catch (e) {}
-  var yoklaSay = 0; setInterval(function () { if (!acik || document.visibilityState !== 'visible') return; yoklaSay++; if (!kanal || kanal.readyState !== 1 || yoklaSay % 3 === 0) yokla(bosluk(), 1); }, 20000); /* canlı bağlantı açıksa dakikada bir, kopuksa 20 sn'de bir: istek sınırına takılmamak için */
+  var yoklaSay = 0; setInterval(function () { if (!acik || document.visibilityState !== 'visible' || Date.now() < sakinlik) return; yoklaSay++; if (!kanal || kanal.readyState !== 1 || yoklaSay % 3 === 0) yokla(bosluk(), 1); }, 20000); /* canlı bağlantı açıksa dakikada bir, kopuksa 20 sn'de bir: istek sınırına takılmamak için */
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { kanalTazele(); yokla(bosluk(), 2); } });
   window.addEventListener('online', function () { kanalTazele(); yokla(bosluk(), 2); });
 })();
