@@ -447,7 +447,8 @@ footer{color:var(--mute)}
       var li = el('li'), ust = el('div', 'ust'); ust.appendChild(el('span', 'ad', y.ad)); ust.appendChild(el('span', 'zm', zamanYaz(y.zaman) + (String(y.id).indexOf('yerel') === 0 && window.khBekleyen && window.khBekleyen() > 0 ? ' · ⏳ gönderiliyor' : '')));
       li.appendChild(ust);
       if (y.cevap) li.appendChild(el('p', 'yref', '↪ ' + y.cevap.ad + ': ' + y.cevap.metin));
-      li.appendChild(el('p', null, y.metin));
+      var yp = el('p', null, y.metin), ig = /https?:\/\/(?:www\.|m\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})/.exec(y.metin || ''); li.appendChild(yp);
+      if (ig) { var fr = document.createElement('iframe'); fr.className = 'sb-insta'; fr.src = 'https://www.instagram.com/' + (ig[1] === 'p' ? 'p' : ig[1] === 'tv' ? 'tv' : 'reel') + '/' + ig[2] + '/embed/'; fr.title = 'Instagram videosu'; fr.loading = 'lazy'; fr.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); fr.setAttribute('allowfullscreen', ''); fr.style.maxWidth = '360px'; li.appendChild(fr); }
       var cb = el('button', 'ycev', '↩ Cevapla'); cb.type = 'button'; cb.setAttribute('aria-label', y.ad + ' adlı kişinin yorumuna cevap ver');
       cb.addEventListener('click', function () { e.cevapla(y); }); li.appendChild(cb);
       e.liste.appendChild(li);
@@ -590,6 +591,9 @@ footer{color:var(--mute)}
 .sb-fotobekle{display:block;width:220px;height:150px;border-radius:12px;background:rgba(127,90,160,.15);display:flex;align-items:center;justify-content:center;font:700 13px Nunito,system-ui,sans-serif;text-align:center;padding:8px}
 .sb-isik{position:fixed;inset:0;z-index:9998;background:rgba(10,6,20,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
 .sb-isik img{max-width:96vw;max-height:92vh;border-radius:10px}
+.sb-link{color:inherit;text-decoration:underline;overflow-wrap:anywhere;font-weight:700}
+.sb-msj.instali{max-width:92%;width:340px}
+.sb-insta{display:block;width:100%;height:560px;border:0;border-radius:12px;margin-top:6px;background:#fff}
 .kh-efekt{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;cursor:pointer}
 .sb-msj.efektli{background:linear-gradient(135deg,#2a1450,#7a2a6a)!important;border-color:transparent!important;color:#fff!important;text-align:center;min-width:150px}
 .sb-msj.efektli .eik{font-size:40px;line-height:1;display:block}
@@ -828,6 +832,21 @@ footer{color:var(--mute)}
   var KODRE = new RegExp('(^|\\s)(' + kodlar.join('|') + ')(?=$|\\s|[.,!?])', 'gi');
   var GIFRE = /^\[\[gif:([a-z]+)\]\]$/;
   function ifImg(ad, cls) { var i = el('img', cls); i.src = 'ifade/' + ad + '.png' + IFV; i.alt = ad; i.loading = 'lazy'; i.decoding = 'async'; return i; }
+  // Bağlantılar tıklanabilir; Instagram gönderi/reel bağlantısı Instagram'ın resmi gömme oynatıcısıyla sohbetin içinde açılır.
+  var URLRE = /(https?:\/\/[^\s<>"']+)/g, INSTARE = /https?:\/\/(?:www\.|m\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})/;
+  function metinEkle(p, t) {
+    var son = 0, r; URLRE.lastIndex = 0;
+    while ((r = URLRE.exec(t))) { if (r.index > son) p.appendChild(document.createTextNode(t.slice(son, r.index)));
+      var u = r[1].replace(/[.,!?)]+$/, ''), a = el('a', 'sb-link', u.length > 48 ? u.slice(0, 45) + '…' : u); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); son = r.index + u.length; URLRE.lastIndex = son; }
+    if (son < t.length) p.appendChild(document.createTextNode(t.slice(son)));
+  }
+  function instaEkle(p, m) {
+    var r = INSTARE.exec(m); if (!r) return;
+    var tur = r[1] === 'p' ? 'p' : r[1] === 'tv' ? 'tv' : 'reel', f = el('iframe', 'sb-insta');
+    f.src = 'https://www.instagram.com/' + tur + '/' + r[2] + '/embed/'; f.title = 'Instagram videosu'; f.loading = 'lazy';
+    f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); f.setAttribute('allowfullscreen', ''); f.setAttribute('scrolling', 'no');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); p.appendChild(f); p.insta = true;
+  }
   function icerik(m) {
     var p = el('p'), g = GIFRE.exec(m), ef = EFRE.exec(m), fo = FOTORE.exec(m);
     if (fo) { p.foto = true; var veri = fotoOku(fo[1]);
@@ -838,10 +857,11 @@ footer{color:var(--mute)}
     if (g && IFADLAR[g[1]]) { p.appendChild(ifImg(g[1], 'ifb')); p.gif = true; return p; }
     var son = 0, r; KODRE.lastIndex = 0;
     while ((r = KODRE.exec(m))) {
-      var bas = r.index + r[1].length; if (bas > son) p.appendChild(document.createTextNode(m.slice(son, bas)));
+      var bas = r.index + r[1].length; if (bas > son) metinEkle(p, m.slice(son, bas));
       var ad = KOD[r[2].toLowerCase()]; var im = ifImg(ad, 'ifd'); im.title = r[2]; p.appendChild(im); son = bas + r[2].length;
     }
-    if (son < m.length) p.appendChild(document.createTextNode(m.slice(son)));
+    if (son < m.length) metinEkle(p, m.slice(son));
+    instaEkle(p, m);
     try { if (!son && /^(\p{Extended_Pictographic}|\p{Regional_Indicator}|\u200d|\ufe0f|\s){1,12}$/u.test(m) && m.trim().length <= 12) p.iri = true; } catch (e) {}
     return p;
   }
@@ -942,7 +962,7 @@ footer{color:var(--mute)}
     liste.textContent = '';
     if (!g.length) liste.appendChild(el('p', 'sb-bos', 'Henüz mesaj yok. Çevrim dışı olsa bile mesaj bırakabilirsin, girdiğinde görecek.'));
     g.forEach(function (x) {
-      var ic = icerik(x.m), d = el('div', 'sb-msj' + (x.k === ben ? ' ben' : '') + (ic.gif ? ' gifli' : '') + (ic.iri ? ' iri' : '') + (ic.efekt ? ' efektli' : '') + (ic.foto ? ' fotolu' : ''));
+      var ic = icerik(x.m), d = el('div', 'sb-msj' + (x.k === ben ? ' ben' : '') + (ic.gif ? ' gifli' : '') + (ic.iri ? ' iri' : '') + (ic.efekt ? ' efektli' : '') + (ic.foto ? ' fotolu' : '') + (ic.insta ? ' instali' : ''));
       d.dataset.k = x.c || x.id || '';
       if (x.r) { var al = el('span', 'sb-alinti'); al.appendChild(el('b', null, KISI[x.r.k].ad)); al.appendChild(document.createTextNode(x.r.m)); al.addEventListener('click', function () { var h = x.r.c && liste.querySelector('[data-k="' + CSS.escape(x.r.c) + '"]'); if (h) { h.scrollIntoView({ block: 'center', behavior: 'smooth' }); h.classList.add('isik'); setTimeout(function () { h.classList.remove('isik'); }, 1500); } }); d.appendChild(al); }
       d.appendChild(ic);
