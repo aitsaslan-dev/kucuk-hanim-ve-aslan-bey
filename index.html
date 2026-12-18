@@ -309,25 +309,32 @@ footer{color:var(--mute)}
    sınıra takılan (429) ya da ağı kopan gönderimler eskiden sessizce kayboluyordu. Artık yanıt okunur, başarısız olan
    gönderim cihazda (localStorage) kuyrukta tutulur ve başarılı olana kadar yeniden denenir (sayfa sonra açılsa bile). */
 (function () {
-  var KEY = 'kh_kuyruk', MAX = 200, OMUR = 48 * 3600 * 1000, ucusta = null, bekle = 0, zm = null, geriCagri = {};
+  var KEY = 'kh_kuyruk', MAX = 200, OMUR = 12 * 3600 * 1000, ucusta = null, bekle = 0, zm = null, geriCagri = {};
   function oku() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function yaz(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-MAX))); } catch (e) {} }
   // Yanıtı okunamayan gönderim artık "gitti" sayılmaz; ulaşana kadar cihazda bekler ve yeniden denenir.
   function dene(u, b) {
     return fetch(u, { method: 'POST', body: b, mode: 'cors', keepalive: b.length < 60000 }).then(function (r) {
-      return r.ok ? 'ok' : (r.status === 429 || r.status >= 500 || r.status === 408 ? 'tekrar' : 'ok');
+      if (r.ok) return 'ok';
+      if (r.status === 429) return r.text().then(function (t) { return /4290[3-9]/.test(String(t)) ? 'ok' : 'tekrar'; }, function () { return 'tekrar'; }); // 42904 vb. kalıcı sınır: bekletmek boşuna, düşür
+      return r.status >= 500 || r.status === 408 ? 'tekrar' : 'ok';
     }, function () { return 'tekrar'; });
   }
   // Cihazda eski adresle (ntfy.sh) bekleyen gönderimler de yeni sunucuya gider.
   function tek(is) { return dene(String(is.u).replace('https://ntfy.sh/', 'https://ntfy.envs.net/'), is.b); }
   window.khBekleyen = function () { return oku().length; };
+  // 19.12.2026: kuyruk artık tek bir takılan gönderim yüzünden tıkanmaz. Ölü foto konusuna giden ve 'görüldü' gibi önemsiz eski kayıtlar silinir,
+  // her kaydın kendi bekleme süresi vardır, 25 denemede gidemeyen düşürülür.
   function bosalt() {
     if (ucusta) return;
-    var a = oku().filter(function (x) { return x && x.u && Date.now() - x.t < OMUR; }); yaz(a); if (!a.length) return;
-    var is = a[0]; ucusta = is.id;
+    var simdi = Date.now();
+    var a = oku().filter(function (x) { return x && x.u && simdi - x.t < OMUR && String(x.u).indexOf('kh-ab-foto-') < 0 && (x.n || 0) < 25 && !/"d":"(seen|on|typing|off)"/.test(String(x.b)); }); yaz(a); if (!a.length) return;
+    var hazir = a.filter(function (x) { return !x.sonra || x.sonra <= simdi; });
+    if (!hazir.length) { var en = Math.min.apply(null, a.map(function (x) { return x.sonra; })); clearTimeout(zm); zm = setTimeout(bosalt, Math.max(1000, en - simdi)); return; }
+    var is = hazir[0]; ucusta = is.id;
     tek(is).then(function (s) {
       ucusta = null;
-      if (s === 'tekrar') { bekle = Math.min(bekle ? bekle * 2 : 4000, 120000); clearTimeout(zm); zm = setTimeout(bosalt, bekle); return; }
+      if (s === 'tekrar') { var b2 = oku(); b2.forEach(function (x) { if (x.id === is.id) { x.n = (x.n || 0) + 1; x.sonra = Date.now() + Math.min(5000 * Math.pow(2, x.n - 1), 120000); } }); yaz(b2); clearTimeout(zm); zm = setTimeout(bosalt, 1500); return; }
       bekle = 0; yaz(oku().filter(function (x) { return x.id !== is.id; })); if (geriCagri[is.id]) { try { geriCagri[is.id](); } catch (e) {} delete geriCagri[is.id]; } try { window.dispatchEvent(new Event('kh-gitti')); } catch (e) {} bosalt();
     });
   }
