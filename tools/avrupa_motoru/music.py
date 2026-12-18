@@ -11,7 +11,7 @@ def pluck(f,dur,dec=0.2):
 def pad(f,dur,g=1.0):
     n=int(dur*SR); t=np.arange(n)/SR; env=np.minimum(t/0.8,1)*np.minimum((dur-t)/0.8,1)
     return (np.sin(2*np.pi*f*t)+0.5*np.sin(2*np.pi*f*1.005*t)+0.3*np.sin(2*np.pi*f*2*t))*env*(0.8+0.2*np.sin(2*np.pi*0.3*t))*g
-sc=[62,63,66,67,69,70,72,74]  # D frigya dominant
+sc=[57,59,60,62,64,65,68,69]  # A harmonik minör (tarantella)
 def mel(i): return mt(sc[i%8]+ (12 if i%8<7 else 0)-12)
 patA=[0,2,3,2,1,0,None,2]; patB=[3,4,5,4,3,2,1,2]
 def greek(a,b,bpm,gain=0.3,sparse=False):
@@ -21,14 +21,21 @@ def greek(a,b,bpm,gain=0.3,sparse=False):
         pat=patA if (i//8)%2==0 else patB
         k=i%8
         if pat[k] is not None and not (sparse and k%2): add(t,pluck(mel(pat[k]),0.35,0.2),gain)
-        if k%4==0: add(t,pluck(mt([50,55][(i//8)%2]),0.5,0.32),gain*0.7)
+        if k%4==0: add(t,pluck(mt([45,52][(i//8)%2]),0.5,0.32),gain*0.7)
         t+=st; i+=1
 for s in d['SC']:
     a,b,m=s['a'],s['b'],s['m']
     if m=='card':
         for k,n in enumerate([62,66,69,74]): add(a+0.2+k*0.35,pluck(mt(n),1.4,0.7),0.35)
         add(a+0.2,pad(mt(50),b-a-0.2,0.12))
-    elif m=='greek': greek(a,b,96)
+    elif m in('greek','ital'): greek(a,b,104,0.3)
+    elif m=='gondol':
+        add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
+        t=a+0.2; i=0
+        while t<b-0.8:
+            k=i%6; add(t,pluck(mt([57,60,64,60,64,69][k]),0.9,0.45),0.22)
+            if k==0: add(t,pluck(mt(45),1.2,0.6),0.2)
+            t+=0.5; i+=1
     elif m=='calm':
         add(a,pad(mt(50),b-a,0.10)); add(a,pad(mt(57),b-a,0.08))
         greek(a,b,66,0.2,True)
@@ -38,7 +45,7 @@ for s in d['SC']:
         while t<b-1:
             add(t,pluck(mt(sc[int(rng.integers(0,8))]+12),1.2,0.5),0.18); t+=1.6+rng.random()
     elif m=='dance':
-        fx={n:t for n,t in d['FX'] if n in('slow','fast')}
+        fx={'slow':1e9,'fast':1e9}; fx.update({n:t for n,t in d['FX'] if n in('slow','fast')})
         t=a+0.3; i=0; dur=b-a
         while t<b-0.6:
             if fx['slow']<=t<fx['fast']:
@@ -46,7 +53,7 @@ for s in d['SC']:
             bpm=92+78*min(1,(t-a)/(dur-6)) if t<fx['slow'] else 150
             st=60/bpm/2; pat=patA if (i//8)%2==0 else patB; k=i%8
             if pat[k] is not None: add(t,pluck(mel(pat[k]),0.3,0.16),0.32)
-            if k%2==0: add(t,pluck(mt(50 if (i//8)%2==0 else 55),0.3,0.2),0.24)
+            if k%2==0: add(t,pluck(mt(45 if (i//8)%2==0 else 52),0.3,0.2),0.24)
             t+=st; i+=1
 # efektler
 def noise(n): return rng.normal(0,1,n)
@@ -70,6 +77,11 @@ for name,t0 in d['FX']:
         add(t0,whoosh(1.6,True),0.4)
     elif name=='slap':
         n=int(0.25*SR); t=np.arange(n)/SR; add(t0,(noise(n)*np.exp(-t*30)+np.sin(2*np.pi*300*t)*np.exp(-t*25)),0.9)
+    elif name=='coin': add(t0,pluck(3100,0.25,0.07),0.5); add(t0+0.07,pluck(4200,0.3,0.09),0.4)
+    elif name=='splash':
+        n=int(0.8*SR); t=np.arange(n)/SR; add(t0,noise(n)*np.exp(-t*5)*np.sin(np.pi*np.minimum(1,t*8)),0.5)
+    elif name=='rumble':
+        n=int(1.6*SR); t=np.arange(n)/SR; add(t0,(noise(n)*0.5+np.sin(2*np.pi*40*t))*np.sin(np.pi*t/1.6),0.7)
     elif name=='whoosh': add(t0,whoosh(0.5),0.35)
     elif name=='slow': add(t0,whoosh(0.9,False),0.3)
     elif name=='fast': add(t0,whoosh(0.6,True),0.3)
