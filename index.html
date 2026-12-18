@@ -809,7 +809,7 @@ footer{color:var(--mute)}
     var hepsi = Object.keys(mesajlar).map(function (x) { return mesajlar[x]; }).filter(function (x) { return x.zaman >= sinir && x.zaman > silinenSinir; })
       .sort(function (a, b) { return a.zaman - b.zaman; });
     var at = hepsi.length > SAYI ? hepsi.slice(0, hepsi.length - SAYI) : [];
-    at.forEach(function (x) { if (x.id && x.zaman > silinenSinir) silinenSinir = x.zaman; delete mesajlar[x.c || x.id]; });
+    at.forEach(function (x) { if (x.id && !x.gecici && x.zaman > silinenSinir && x.zaman < Date.now() / 1000 + 5) silinenSinir = x.zaman; delete mesajlar[x.c || x.id]; });
     if (at.length) ls('sb-silinen', String(silinenSinir));
     return hepsi.slice(-SAYI);
   }
@@ -824,8 +824,11 @@ footer{color:var(--mute)}
     if (!ben || !acik || document.visibilityState !== 'visible') return;
     var g = gorunen().filter(function (x) { return x.k !== ben && x.id; }); if (!g.length) return;
     var z = g[g.length - 1].zaman; if (z <= Math.max(okundu[ben], sonGorduBildirim)) return;
-    sonGorduBildirim = z; okundu[ben] = z; gonder(SOHBET, { k: ben, d: 'seen', z: z }, false);
+    sonGorduBildirim = z; okundu[ben] = z; gorduBekleyen = z;
+    if (gorduZaman) return; var bekle = Math.max(0, 12000 - (Date.now() - gorduSon));
+    gorduZaman = setTimeout(function () { gorduZaman = null; gorduSon = Date.now(); gonder(SOHBET, { k: ben, d: 'seen', z: gorduBekleyen }, false); }, bekle);
   }
+  var gorduZaman = null, gorduSon = 0, gorduBekleyen = 0; /* sunucu IP başına istek sınırı (429) koyuyor: görüldü bilgisi seyrek gider */
 
   // ---- hareketli ifadeler (MSN tarzı): ':)' gibi kodlar yazının içinde hareketli resme döner; [[gif:ad]] büyük tek ifade ----
   var IFADE = [["gul",":)"],["kahkaha",":D"],["goz",";)"],["uzgun",":("],["dil",":P"],["kalp","<3"],["opucuk",":*"],["saskin",":O"],["kizgin",":@"],["utangac",":$"],["havali","8)"],["uyku","|-)"],["seytan",">:)"],["melek","O:)"],["kirik","</3"],["dans","(dans)"],["ayi","(ayi)"],["tac","(tac)"],["cicek","(cicek)"],["parfum","(parfum)"],["bocek","(bocek)"],["ates","(ates)"],["parti","(parti)"],["huni","(huni)"]];
@@ -879,26 +882,26 @@ footer{color:var(--mute)}
     if (fotoDurum[id] === 'yok' || fotoDurum[id] === 'ok') return;
     var hp = fotoParca[id] || {}, hv = '', htam = true; for (var hi = 0; hi < n; hi++) { if (hp[hi] == null) { htam = false; break; } hv += hp[hi]; }
     if (htam && hv.indexOf('data:image/') === 0) { fotoYaz(id, hv); fotoDurum[id] = 'ok'; setTimeout(ciz, 0); return; }
-    var simdi = Date.now(); if (simdi - fotoCekiliyor < 4000) { setTimeout(function () { fotoGetir(id, n); }, 4200); return; } fotoCekiliyor = simdi;
-    fetch(FOTO + '/json?poll=1&since=24h').then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (t) {
+    var simdi = Date.now(); if (simdi - fotoCekiliyor < 15000) { setTimeout(function () { fotoGetir(id, n); }, 15500 - (simdi - fotoCekiliyor)); return; } fotoCekiliyor = simdi;
+    fetch(FOTO + '/json?poll=1&since=13h').then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (t) {
       t.split('\n').forEach(function (l) { var m, b; try { m = JSON.parse(l); b = JSON.parse(m.message); } catch (x) { return; } if (!b || !b.f || typeof b.d !== 'string') return; (fotoParca[b.f] = fotoParca[b.f] || {})[b.i] = b.d; });
       var p = fotoParca[id] || {}, tam = true, v = ''; for (var i = 0; i < n; i++) { if (p[i] == null) { tam = false; break; } v += p[i]; }
       if (tam && v.indexOf('data:image/') === 0) { fotoYaz(id, v); fotoDurum[id] = 'ok'; ciz(); }
-      else { fotoDurum[id] = (fotoDurum[id] || 0) + 1; if (fotoDurum[id] < 5) setTimeout(function () { fotoGetir(id, n); }, 5000 * fotoDurum[id]); else { fotoDurum[id] = 'yok'; ciz(); } }
-    }).catch(function () { fotoDurum[id] = (fotoDurum[id] || 0) + 1; if (fotoDurum[id] < 5) setTimeout(function () { fotoGetir(id, n); }, 6000 * fotoDurum[id]); });
+      else { fotoDurum[id] = (fotoDurum[id] || 0) + 1; if (fotoDurum[id] < 4) setTimeout(function () { fotoGetir(id, n); }, 20000 * fotoDurum[id]); else { fotoDurum[id] = 'yok'; ciz(); } }
+    }).catch(function () { fotoDurum[id] = (fotoDurum[id] || 0) + 1; if (fotoDurum[id] < 4) setTimeout(function () { fotoGetir(id, n); }, 20000 * fotoDurum[id]); });
   }
   function kucult(dosya) {
     return new Promise(function (ok, hata) {
       var url = URL.createObjectURL(dosya), im = new Image();
-      im.onload = function () { URL.revokeObjectURL(url); var en = [720, 560, 440], q = [0.72, 0.6, 0.5, 0.4], sonuc = null;
+      im.onload = function () { URL.revokeObjectURL(url); var en = [640, 520, 420], q = [0.66, 0.55, 0.45, 0.38], sonuc = null;
         for (var a = 0; a < en.length && !sonuc; a++) { var o = Math.min(1, en[a] / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * o)), h = Math.max(1, Math.round(im.naturalHeight * o));
           var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var c2 = cv.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, w, h); c2.drawImage(im, 0, 0, w, h);
-          for (var b = 0; b < q.length; b++) { var d = cv.toDataURL('image/jpeg', q[b]); if (d.length <= PARCA * 14) { sonuc = d; break; } } }
+          for (var b = 0; b < q.length; b++) { var d = cv.toDataURL('image/jpeg', q[b]); if (d.length <= PARCA * 9) { sonuc = d; break; } } }
         sonuc ? ok(sonuc) : hata('büyük'); };
       im.onerror = function () { URL.revokeObjectURL(url); hata('okunamadı'); }; im.src = url;
     });
   }
-  function parcaYolla(govde, n) { return fetch(FOTO, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) throw r.status; }).catch(function (e) { if (n < 4) return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return parcaYolla(govde, n + 1); }); throw e; }); }
+  function parcaYolla(govde, n) { return fetch(FOTO, { method: 'POST', body: govde }).then(function (r) { if (!r.ok) throw r.status; }).catch(function (e) { if (n < 5) return new Promise(function (ok) { setTimeout(ok, (e === 429 ? 6000 : 2000) * (n + 1)); }).then(function () { return parcaYolla(govde, n + 1); }); throw e; }); }
   function fotoGonder(dosya) {
     if (!ben || !dosya) return; if (!/^image\//.test(dosya.type || '')) { alert('Yalnızca fotoğraf gönderilebilir.'); return; }
     kucult(dosya).then(function (veri) {
@@ -906,8 +909,8 @@ footer{color:var(--mute)}
       fotoYaz(id, veri); fotoDurum[id] = 'ok';
       var c = Math.random().toString(36).slice(2, 12), r = yanitAl(); ekle(null, ben, m, c, Date.now() / 1000, r); ciz(); liste.scrollTop = liste.scrollHeight;
       var zincir = Promise.resolve();
-      for (var i = 0; i < n; i++) (function (i) { zincir = zincir.then(function () { return parcaYolla(JSON.stringify({ f: id, i: i, n: n, d: veri.slice(i * PARCA, (i + 1) * PARCA) }), 0); }).then(function () { return new Promise(function (ok) { setTimeout(ok, 250); }); }); })(i);
-      zincir.then(function () { mesajYolla(r ? { k: ben, m: m, c: c, r: r } : { k: ben, m: m, c: c }); if (ben === 'KucukHanim' && window.khBildir) window.khBildir('Küçük Hanım: 📷 Fotoğraf', '💌 Yeni mesaj', 'love_letter', true); })
+      for (var i = 0; i < n; i++) (function (i) { zincir = zincir.then(function () { return parcaYolla(JSON.stringify({ f: id, i: i, n: n, d: veri.slice(i * PARCA, (i + 1) * PARCA) }), 0); }).then(function () { return new Promise(function (ok) { setTimeout(ok, 600); }); }); })(i);
+      zincir.then(function () { mesajYolla(r ? { k: ben, m: m, c: c, r: r } : { k: ben, m: m, c: c }); })
         .catch(function () { delete mesajlar[c]; ciz(); alert('Fotoğraf gönderilemedi (sunucu kabul etmedi). Biraz sonra tekrar dene.'); });
     }).catch(function () { alert('Bu fotoğraf açılamadı. Başka bir fotoğraf dene.'); });
   }
@@ -1015,8 +1018,9 @@ footer{color:var(--mute)}
     if (!m || !ben) return;
     var c = Math.random().toString(36).slice(2, 12);
     var r = yanitAl(); ekle(null, ben, m, c, Date.now() / 1000, r); mesajYolla(r ? { k: ben, m: m, c: c, r: r } : { k: ben, m: m, c: c }); ciz(); liste.scrollTop = liste.scrollHeight;
-    if (ben === 'KucukHanim' && window.khBildir) window.khBildir('Küçük Hanım: ' + ozetMetin(m).slice(0, 140), '💌 Yeni mesaj', 'love_letter', true);
+    if (ben === 'KucukHanim' && window.khBildir && Date.now() - sonBildirim > 180000) { sonBildirim = Date.now(); window.khBildir('Küçük Hanım: ' + ozetMetin(m).slice(0, 140), '💌 Yeni mesaj', 'love_letter', true); }
   }
+  var sonBildirim = 0;
   // ---- titret (MSN "nudge"): yalnızca canlı durum kanalından gider, kaydedilmez ----
   var sonTitret = 0, sistemYazi = null;
   function titret(kimden) {
@@ -1079,7 +1083,7 @@ footer{color:var(--mute)}
   }
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
   ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null;
-  silinenSinir = +(ls('sb-silinen') || 0);
+  silinenSinir = +(ls('sb-silinen') || 0); if (!(silinenSinir < Date.now() / 1000)) silinenSinir = 0;
   yedekOku();
   ekran();
   fetch('data/sohbet.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
@@ -1090,7 +1094,7 @@ footer{color:var(--mute)}
     return yokla(sonZ || 'all', 0);
   }).catch(function () {}).then(function () { canliBasla(); });
   setInterval(ciz, 60000);
-  setInterval(function () { if (acik && document.visibilityState === 'visible') yokla(bosluk(), 1); }, 20000); /* telefonda canlı bağlantı açık görünüp donabiliyor */
+  var yoklaSay = 0; setInterval(function () { if (!acik || document.visibilityState !== 'visible') return; yoklaSay++; if (!kanal || kanal.readyState !== 1 || yoklaSay % 3 === 0) yokla(bosluk(), 1); }, 20000); /* canlı bağlantı açıksa dakikada bir, kopuksa 20 sn'de bir: istek sınırına takılmamak için */
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { kanalTazele(); yokla(bosluk(), 2); } });
   window.addEventListener('online', function () { kanalTazele(); yokla(bosluk(), 2); });
 })();
