@@ -929,7 +929,10 @@ footer{color:var(--mute)}
   bas.appendChild(baslik); bas.appendChild(durum);
   var cikis = el('button', 'sb-kucuk', 'Çıkış'); cikis.type = 'button';
   var kapat = el('button', 'sb-kapat', '×'); kapat.type = 'button'; kapat.setAttribute('aria-label', 'Paneli kapat');
-  ust.appendChild(bas); ust.appendChild(cikis); ust.appendChild(kapat);
+  var tazeBtn = el('button', 'sb-kucuk', '🔄'); tazeBtn.type = 'button'; tazeBtn.title = 'Sohbeti yenile'; tazeBtn.setAttribute('aria-label', 'Sohbeti sunucudan yeniden yükle');
+  ust.appendChild(bas); ust.appendChild(tazeBtn); ust.appendChild(cikis); ust.appendChild(kapat);
+  tazeBtn.addEventListener('click', function () { tazeBtn.disabled = true; tazeBtn.textContent = '⏳'; if (kanal) { try { kanal.close(); } catch (e) {} kanal = null; } if (durumKanal) { try { durumKanal.close(); } catch (e) {} durumKanal = null; } canliBasla();
+    Promise.resolve(yokla('12h', 2)).then(function () { tazeBtn.textContent = '✓'; setTimeout(function () { tazeBtn.textContent = '🔄'; tazeBtn.disabled = false; }, 1500); }); });
   var giris = el('div', 'sb-giris'); giris.appendChild(el('p', null, 'Kim olarak gireceksin?'));
   Object.keys(KISI).forEach(function (k) { var b = el('button', null, KISI[k].ikon + ' ' + k); b.type = 'button'; b.addEventListener('click', function () { girisYap(k); }); giris.appendChild(b); });
   var liste = el('div', 'sb-liste'); liste.setAttribute('role', 'log'); liste.setAttribute('aria-live', 'polite');
@@ -955,13 +958,13 @@ footer{color:var(--mute)}
   var izg3 = el('div', 'sb-izgara buyuk'), izg1 = el('div', 'sb-izgara'), izg2 = el('div', 'sb-izgara'); izg1.hidden = true; izg2.hidden = true; secici.appendChild(izg3); secici.appendChild(izg1); secici.appendChild(izg2);
   (window.khEfektler || []).forEach(function (x) { var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', x[1] + ' efektini gönder'); b.appendChild(document.createTextNode(x[2])); b.appendChild(el('small', null, x[1]));
     b.addEventListener('click', function () { if (!ben) return; secAc(false); mesajGonderMetin('[[efekt:' + x[0] + ']]'); if (window.khEfekt) window.khEfekt(x[0]); }); izg3.appendChild(b); });
-  IFADE.forEach(function (x) { var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', x[0] + ' ifadesini gönder'); b.appendChild(ifImg(x[0])); b.appendChild(el('small', null, x[1]));
+  IFADE.forEach(function (x) { var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', x[0] + ' ifadesini gönder'); var bi = ifImg(x[0]); bi.dataset.src = bi.src; bi.removeAttribute('src'); b.appendChild(bi); b.appendChild(el('small', null, x[1]));
     b.addEventListener('click', function () { mesajGonderMetin('[[gif:' + x[0] + ']]'); secAc(false); }); izg1.appendChild(b); });
   '😀 😂 🤣 😊 😍 🥰 😘 😉 😜 🤪 😎 🤭 🙈 😏 😒 🙄 😴 🤤 😢 😭 😡 🤬 😱 🥺 😇 😈 👑 🐻 🐂 ❤️ 💔 💋 🔥 ✨ 🎉 🌸 💐 🌹 🧼 🫧 🪲 🍑 🍷 ☕ 🍫 👀 💃 🕺 👍 👎 👏 🙏 💪 🤗 🤫 💤 ✈️ 🏛️ 🇬🇷 🇮🇹'.split(' ').forEach(function (e) {
     var b = el('button', null, e); b.type = 'button'; b.setAttribute('aria-label', e + ' ekle');
     b.addEventListener('click', function () { var a = girdi.selectionStart || girdi.value.length, z = girdi.selectionEnd || a; girdi.value = girdi.value.slice(0, a) + e + girdi.value.slice(z); girdi.focus(); var n = a + e.length; try { girdi.setSelectionRange(n, n); } catch (x) {} });
     izg2.appendChild(b); });
-  function secAc(ac2) { secici.hidden = !ac2; ifbtn.setAttribute('aria-expanded', ac2 ? 'true' : 'false'); if (ac2) liste.scrollTop = liste.scrollHeight; }
+  function secAc(ac2) { if (ac2) [].forEach.call(secici.querySelectorAll('img[data-src]'), function (i) { i.src = i.dataset.src; i.removeAttribute('data-src'); }); secici.hidden = !ac2; ifbtn.setAttribute('aria-expanded', ac2 ? 'true' : 'false'); if (ac2) liste.scrollTop = liste.scrollHeight; }
   ifbtn.addEventListener('click', function () { secAc(secici.hidden); });
   [[s3, izg3], [s1, izg1], [s2, izg2]].forEach(function (x, i, h) { x[0].addEventListener('click', function () { h.forEach(function (y) { y[0].className = y === x ? 'on' : ''; y[1].hidden = y !== x; }); }); });
   [ust, giris, liste, yaziyor, not, secici, yanitbar, form].forEach(function (x) { panel.appendChild(x); });
@@ -1094,6 +1097,22 @@ footer{color:var(--mute)}
     return yokla(sonZ || 'all', 0);
   }).catch(function () {}).then(function () { canliBasla(); });
   setInterval(ciz, 60000);
+  // ---- yeni sürüm yayınlanınca sayfa kendini yeniler (yazarken ya da video oynarken beklemeye alır); eski sürümde kalan telefonlar sorun çıkarmasın ----
+  function surumKontrol() {
+    fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var yeni = Date.parse(r.headers.get('last-modified') || ''), bu = Date.parse(document.lastModified || '');
+      if (!(yeni > bu + 2000)) return; var son = 0; try { son = +(sessionStorage.getItem('sb-guncelleme') || 0); } catch (e) {} if (Date.now() - son < 180000) return; guncelle();
+    }).catch(function () {});
+  }
+  function guncelle() {
+    var oynayan = [].some.call(document.querySelectorAll('video'), function (v) { return !v.paused && !v.ended; });
+    if ((girdi.value && girdi.value.trim()) || oynayan || document.querySelector('.kh-efekt, .sb-isik')) { setTimeout(guncelle, 15000); return; }
+    try { sessionStorage.setItem('sb-guncelleme', String(Date.now())); sessionStorage.setItem('sb-yeniden-ac', acik ? '1' : ''); sessionStorage.setItem('sb-kaydir', String(window.scrollY || 0)); } catch (e) {}
+    location.reload();
+  }
+  setTimeout(surumKontrol, 8000); setInterval(surumKontrol, 120000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') surumKontrol(); });
+  try { if (sessionStorage.getItem('sb-yeniden-ac') === '1') { sessionStorage.removeItem('sb-yeniden-ac'); var ky = +(sessionStorage.getItem('sb-kaydir') || 0); setTimeout(function () { window.scrollTo(0, ky); ac.click(); }, 300); } } catch (e) {}
   var yoklaSay = 0; setInterval(function () { if (!acik || document.visibilityState !== 'visible') return; yoklaSay++; if (!kanal || kanal.readyState !== 1 || yoklaSay % 3 === 0) yokla(bosluk(), 1); }, 20000); /* canlı bağlantı açıksa dakikada bir, kopuksa 20 sn'de bir: istek sınırına takılmamak için */
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { kanalTazele(); yokla(bosluk(), 2); } });
   window.addEventListener('online', function () { kanalTazele(); yokla(bosluk(), 2); });
