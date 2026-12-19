@@ -11,3 +11,4 @@
   5) Karakterler/tarz korundu. Mizah adımı: geri dönen şaka üçlüsü (ÇİRKİN BÖCEK→ASLAN→VOLKAN), 'Yüzde otuz' (Medusa→Kolezyum→Piza), 'Valiz, kontak/Hangisi fren?' ve 'Uyumuyorum' geri dönüşleri, 'Yorgo'nun dedesi'.
   Doğrulanmayanlar: izleyici puanı/yorumu yok (yeni bölüm); komedi etkisi tahmini. Ses seviyesi mean −29,5 dB / max −7,9 dB (kaba kontrol). Yaş şakası 0 kez, Ayı'ya amca/abi yok, ima: al dente + sıra gag'i (hafif).
   Başarı ölçütü: puan ≥4,5 + olumlu ilk yorum. Seri başarısı 0/3. YouTube önerisi yok.
+- 19.12.2026 15:45 geri bildirim: Gün 2 İtalya 4,0/5 (1 oy, yorum yok), Gün 1 Yunanistan 3,0/5 (2 oy, değişmedi), 0 beğeni. Tempo formülü korunsun, süre ~6–6,5 dk, finalde yorum çağrısı. Seri 0/3.
