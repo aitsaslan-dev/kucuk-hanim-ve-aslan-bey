@@ -29,6 +29,18 @@ for s in d['SC']:
         for k,n in enumerate([62,66,69,74]): add(a+0.2+k*0.35,pluck(mt(n),1.4,0.7),0.35)
         add(a+0.2,pad(mt(50),b-a-0.2,0.12))
     elif m in('greek','ital'): greek(a,b,104,0.3)
+    elif m=='span':
+        # Endülüs kadansı (Am-G-F-E), frig dizisi gitar arpejleri + ritim vuruşları
+        chords=[[57,60,64],[55,59,62],[53,57,60],[52,56,59]]; bpm=118; st=60/bpm/2; t=a+0.1; i=0
+        mel_n=[64,65,64,62,60,59,60,64]
+        while t<b-0.4:
+            bar=(i//8)%4; k=i%8; ch=chords[bar]
+            add(t,pluck(mt(ch[[0,1,2,1,0,1,2,1][k]]-12+12),0.35,0.22),0.30)
+            if k==0: add(t,pluck(mt(ch[0]-24),0.6,0.4),0.35)
+            if k in(2,5,7): add(t,pluck(mt(mel_n[(i//2)%8]+12),0.4,0.2),0.17)
+            if k%4==3:
+                n=int(0.08*SR); tt=np.arange(n)/SR; add(t,rng.normal(0,1,n)*np.exp(-tt*60)*0.25,0.6)
+            t+=st; i+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
