@@ -21,3 +21,4 @@
   5) Tek ölçülen değişken: süre + yorum çağrısı; karakterler/tarz aynı. Mizah adımı: "bilmeyen Ayı" ters köşesi (Öküz'ün yaptığını Ayı hatırlamaz; aynı karede olmazlar) ve sessiz-bekle-punch (Olé → fatura).
   Kurallar: yaş şakası 0, Ayı'ya amca/abi yok, ima hafif (siesta/"gece onda başlıyoruz… yemeğe tabii", kırmızı/boynuz), yan karakter şakaları kişisel değil.
   Doğrulanmayanlar: izleyici puanı/yorumu yok (yeni bölüm), komedi etkisi tahmin; boğa güreşi hayvan zararı göstermez (boğa kazanır/aşık olur). Ses: mean −31,3 dB / max −8,1 dB (kaba). Başarı ölçütü: puan ≥4,5 + olumlu ilk yorum. Seri başarısı 0/3; YouTube önerisi yok.
+- 20.12.2026 15:45 geri bildirim: Gün 3 İspanya 1 beğeni, 0 oy, yorum yok; Gün 2 İtalya 3,5/5 (2 oy, yeni oy 3); Gün 1 Yunanistan 3,0/5 (2 oy). Yorum çağrısı ilk gecede sonuç vermedi → finalde yıldız/puan çağrısı, süre 5,5–6,5 dk, tempo korunsun. Seri 0/3.
