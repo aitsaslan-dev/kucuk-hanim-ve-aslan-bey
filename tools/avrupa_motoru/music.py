@@ -41,6 +41,19 @@ for s in d['SC']:
             if k%4==3:
                 n=int(0.08*SR); tt=np.arange(n)/SR; add(t,rng.normal(0,1,n)*np.exp(-tt*60)*0.25,0.6)
             t+=st; i+=1
+    elif m=='french':
+        # valse musette 3/4: bas-akor-akor + akordeon melodisi (Re minör / La7)
+        chords=[[62,65,69],[61,64,67],[62,65,69],[67,70,74],[65,69,72],[61,64,67],[62,65,69],[62,65,69]]
+        roots=[38,45,38,43,41,45,38,38]
+        melo=[69,70,69,67,65,67,69,65, 64,65,64,62,61,62,64,61, 69,72,70,69,67,65,67,69, 70,69,67,65,64,62,62,62]
+        bpm=168; st=60/bpm; t=a+0.1; i=0
+        while t<b-0.4:
+            bar=(i//3)%8; k=i%3; ch=chords[bar]
+            if k==0: add(t,pluck(mt(roots[bar]),0.45,0.3),0.40)
+            else:
+                for n in ch: add(t,pluck(mt(n),0.22,0.12),0.10)
+            if i%3==0 or i%3==2: add(t,pluck(mt(melo[(i//3*2+(i%3)//2)%len(melo)]+12),0.34,0.22),0.22)
+            t+=st; i+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
