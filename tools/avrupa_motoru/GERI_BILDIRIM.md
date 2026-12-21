@@ -1,6 +1,6 @@
-# Avrupa Turu – İzleyici Geri Bildirimi (20.12.2026, 15:45)
+# Avrupa Turu – İzleyici Geri Bildirimi (21.12.2026, 15:40)
 
-Kaynak: `data/etkilesim.json` (etkileşim senkronu 20.12 15:38'de elle başlatıldı, başarılı; 15:32'deki zamanlanmış çalıştırma hata vermişti). Son kayıt 19.12 19:38. Önceki rapor: 19.12 15:45.
+Kaynak: `data/etkilesim.json` (etkileşim senkronu 21.12 15:38'de elle başlatıldı, başarılı). Son kayıt 21.12 00:32. Önceki rapor: 20.12 15:45.
 
 ## Ölçüm
 
@@ -8,26 +8,27 @@ Kaynak: `data/etkilesim.json` (etkileşim senkronu 20.12 15:38'de elle başlatı
 |---|---|---|---|---|---|
 | avrupa_tur_01_yunanistan | 0 | 3,0 (6/2) | 2 | Misafir, 17.12 19:45 – karışık/yapıcı | ❌ |
 | avrupa_tur_02_italya | 0 | **3,5** (7/2) | 2 | yok | ❌ |
-| avrupa_tur_03_ispanya (en son) | **1** | – | 0 | yok | ❌ (veri yok) |
+| avrupa_tur_03_ispanya | 1 | – | 0 | yok | ❌ (veri yok) |
+| avrupa_tur_04_fransa (en son) | 0 | 3,0 (3/1) | 1 | yok | ❌ |
 
-- **En son video:** Gün 3 İspanya – puan yok (0 oy), 1 beğeni (19.12 19:38, yayından 38 dk sonra), yorum yok.
-- **En iyi puanlı video:** Gün 2 İtalya – 3,5 (n=2). Yunanistan 3,0 (n=2).
-- **Önceki güne göre değişim:** İtalya'ya 2. oy geldi (**3**, 19.12 17:08) → ortalama 4,0'dan 3,5'e düştü. İspanya'ya 1 beğeni. Yunanistan değişmedi. Yeni yorum yok.
-- **Son 24 saatte avrupa_tur_ yorumu:** 0. Finaldeki "Yazın!" çağrısı ilk gecede yorum getirmedi.
+- **En son video:** Gün 4 Fransa – 3,0 (n=1, tek oy **3**, 21.12 00:32, yayından ~5,5 saat sonra). Beğeni yok, yorum yok.
+- **En iyi puanlı video:** Gün 2 İtalya – 3,5 (n=2).
+- **Önceki güne göre değişim:** Yalnızca Fransa'ya 1 oy (3) geldi. Diğer bölümlerde değişiklik yok. Yeni beğeni yok.
+- **Son 24 saatte avrupa_tur_ yorumu:** 0 (`yorum` alanı boş).
 - **Ardışık başarılı video:** 0/3 → YouTube önerisi **hazır değil**.
 
 ## Veri uyarısı (ölçüm ≠ tahmin)
-- **Ölçüm:** Toplam 4 oy, 1 beğeni, 1 yorum (3 bölümde). İtalya–Yunanistan farkı +0,5 (dün +1,0 idi).
-- **Tahmin:** Dünkü "İtalya formülü işe yaradı" işareti zayıfladı; n=2'de 3,0 ile 3,5 arasında anlamlı fark yok. Tempo değişikliğinin etkisi hâlâ ölçülemiyor.
-- İspanya'nın 5:38'lik kısa süresi ve yorum çağrısının etkisi **ölçülemedi** (0 oy). 1 beğeni, puan vermeden beğenen bir izleyici olduğunu gösterir; ne beğendiği bilinmiyor.
-- Yorum olmadığı için yeni içerik dersi uydurulmadı. Tek yazılı geri bildirim hâlâ Yunanistan yorumu (kısa/komik replik, olaylar arası bekleme kısa).
-- Yan not (video dışı): `kucukhanim_avrupa_turunda` ilk yorumu sitede mesajların kaybolduğunu söylüyor – yorum yazma akışında sorun olabilir; düşük yorum sayısının bir nedeni olabilir (doğrulanmadı).
+- **Ölçüm:** 4 bölümde toplam 5 oy, 1 beğeni, 1 video yorumu. Tüm oylar 3 veya 4 bandında (toplam 16/5 = 3,2 genel ort.).
+- **Tahmin:** Fransa'daki somut "1-5 yıldız verin" çağrısından sonra oy 0'dan (İspanya) 1'e çıktı. n=1 – çağrının etkisi olabilir, tesadüf de olabilir; anlamlı değil.
+- **Tahmin:** Puanlar 3–3,5'te sıkışmış. Videolar "fena değil ama tam değil" algısı veriyor olabilir; bunu doğrulayacak yazılı yorum yok.
+- Yorum olmadığı için yeni içerik dersi uydurulmadı. Tek yazılı geri bildirim hâlâ Yunanistan yorumu (replikler kısa/komik, olaylar arası bekleme kısa).
+- Yan not (doğrulanmadı): `kucukhanim_avrupa_turunda` yorumu sitede mesajların kaybolduğunu söylüyordu. Yorum akışı sorunluysa yorum gelmemesi içerikten bağımsız olabilir.
 
 ## Bugünkü bölüm için somut talimatlar
 1. **Tempo kurallarını koru** (tek yazılı geri bildirim bu): geçiş ≤1 sn, sessiz bekleme ≤1,8 sn, replik ≤8 kelime, her perdede en az bir punch.
-2. **Süreyi 5,5–6,5 dk bandında tut:** İspanya'nın 5:38'i hakkında veri yok; uzunluğu tekrar değiştirme ki etkisi okunabilsin.
-3. **Puan çağrısını daha somut yap:** "Yazın!" yorum getirmedi. Finalde tek cümleyle *yıldız* iste ("1'den 5'e kaç yıldız? Aşağıdan verin!") – puan, yorumdan daha düşük eşikli eylem. ≤3 sn, şaka içinde.
-4. **Running gag sayısını 2'de tut, yeni yerel gag ekle:** "Yüzde otuz" + bir geri dönüş yeter; tekrar yorgunluğunu ölçemiyoruz, riske girme.
-5. **Karakter/tarz kurallarını değiştirme** (yaş şakası yok, Ayı'ya amca/abi yok, ima hafif). Değişen tek değişken: puan çağrısının biçimi.
+2. **Yıldız çağrısını tut ama kısalt:** Fransa'daki çağrı 1 oy getirdi (önceki bölüm 0). Biçim aynı kalsın ("1'den 5'e yıldız, aşağıdan!") ama toplam ≤5 sn olsun (Fransa'da 10,3 sn sürmüştü).
+3. **Bir de tek soruluk yorum çağrısı ekle:** 3'lerin nedenini bilmiyoruz. Finalde somut, cevaplaması kolay bir soru sor (ör. "En çok hangi sahne güldürdü?") – ≤3 sn. Amaç: bir sonraki rapora ders çıkaracak metin toplamak.
+4. **Süreyi 5,5–6,5 dk bandında tut:** uzunluğun etkisi hâlâ ölçülmedi; değiştirme.
+5. **Karakter/tarz kurallarını değiştirme** (yaş şakası yok, Ayı'ya amca/abi yok, ima hafif, Ayı ve Öküz aynı karede yok). Running gag ≤2 + ülkeye özel 1 yerel gag.
 
 Başarı ölçütü (bugünkü bölüm): puan ≥4,5 ve olumlu ilk yorum. Seri: 0/3.
