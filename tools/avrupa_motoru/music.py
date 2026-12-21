@@ -54,6 +54,19 @@ for s in d['SC']:
                 for n in ch: add(t,pluck(mt(n),0.22,0.12),0.10)
             if i%3==0 or i%3==2: add(t,pluck(mt(melo[(i//3*2+(i%3)//2)%len(melo)]+12),0.34,0.22),0.22)
             t+=st; i+=1
+    elif m=='brit':
+        # 6/8 jig: D-G-A-D, pluck melodi + bas
+        chords=[[62,66,69],[67,71,74],[64,69,73],[62,66,69]]; roots=[38,43,45,38]
+        melo=[74,76,78,76,74,73, 71,73,74,71,69,71, 73,74,76,73,69,73, 74,78,76,74,73,74]
+        st=0.2; t=a+0.1; i=0
+        while t<b-0.4:
+            k=i%6; bar=(i//6)%4; ch=chords[bar]
+            if k in(0,3): add(t,pluck(mt(roots[bar]),0.4,0.28),0.38 if k==0 else 0.26)
+            if k in(1,2,4,5): add(t,pluck(mt(ch[(k%3)]),0.2,0.12),0.09)
+            if k in(0,2,3,5) or i%12==1: add(t,pluck(mt(melo[(i//1)%len(melo)]),0.3,0.18),0.2)
+            if k==3:
+                n=int(0.05*SR); tt=np.arange(n)/SR; add(t,rng.normal(0,1,n)*np.exp(-tt*80)*0.2,0.5)
+            t+=st; i+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
