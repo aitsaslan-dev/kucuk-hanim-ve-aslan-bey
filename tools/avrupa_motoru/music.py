@@ -67,6 +67,19 @@ for s in d['SC']:
             if k==3:
                 n=int(0.05*SR); tt=np.arange(n)/SR; add(t,rng.normal(0,1,n)*np.exp(-tt*80)*0.2,0.5)
             t+=st; i+=1
+    elif m=='german':
+        # oompah polka 2/4: bas-akor-bas-akor, C - G7 - C - F - C - G7 - C
+        chords=[[60,64,67],[59,62,67],[60,64,67],[60,65,69],[60,64,67],[59,62,65],[60,64,67],[60,64,67]]
+        roots=[36,43,36,41,36,43,36,36]
+        melo=[72,76,79,76,72,76,79,84, 83,79,74,71,74,79,83,79, 72,76,79,76,77,81,84,81, 79,77,76,74,72,72,72,72]
+        bpm=128; st=60/bpm/2; t=a+0.1; i=0
+        while t<b-0.4:
+            bar=(i//4)%8; k=i%4; ch=chords[bar]
+            if k in(0,2): add(t,pluck(mt(roots[bar]+(0 if k==0 else 7)),0.3,0.2),0.34)
+            else:
+                for n in ch: add(t,pluck(mt(n),0.16,0.1),0.11)
+            add(t,pluck(mt(melo[(i//1)%len(melo)]),0.22,0.14),0.17)
+            t+=st; i+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
