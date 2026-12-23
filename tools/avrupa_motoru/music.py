@@ -80,6 +80,19 @@ for s in d['SC']:
                 for n in ch: add(t,pluck(mt(n),0.16,0.1),0.11)
             add(t,pluck(mt(melo[(i//1)%len(melo)]),0.22,0.14),0.17)
             t+=st; i+=1
+    elif m=='dutch':
+        # carillon/draaiorgel 4/4: G - C - D - G, çan benzeri melodi + oompah bas
+        chords=[[67,71,74],[72,76,79],[62,66,69],[67,71,74],[64,67,71],[69,72,76],[62,66,69],[67,71,74]]
+        roots=[43,36,38,43,40,45,38,43]
+        melo=[79,83,86,83,79,83,86,91, 84,83,81,79,81,84,88,84, 83,86,90,86,83,81,79,81, 79,78,79,83,86,83,79,79]
+        bpm=124; st=60/bpm/2; t=a+0.1; i=0
+        while t<b-0.4:
+            bar=(i//4)%8; k=i%4; ch=chords[bar]
+            if k in(0,2): add(t,pluck(mt(roots[bar]+(0 if k==0 else 7)),0.3,0.22),0.34)
+            else:
+                for n in ch: add(t,pluck(mt(n),0.16,0.1),0.10)
+            if k in(0,1,2,3) and (i%2==0 or i%8==5): add(t,pluck(mt(melo[i%len(melo)]),0.5,0.32)+0.35*pluck(mt(melo[i%len(melo)]+12),0.5,0.2),0.15)
+            t+=st; i+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
@@ -128,6 +141,10 @@ for name,t0 in d['FX']:
         add(t0,whoosh(1.6,True),0.4)
     elif name=='slap':
         n=int(0.25*SR); t=np.arange(n)/SR; add(t0,(noise(n)*np.exp(-t*30)+np.sin(2*np.pi*300*t)*np.exp(-t*25)),0.9)
+    elif name=='tring':
+        for k in range(2): add(t0+k*0.11,pluck(3520,0.3,0.12)+0.5*pluck(5274,0.3,0.1),0.5)
+    elif name=='tok':
+        n=int(0.12*SR); tt=np.arange(n)/SR; add(t0,np.sin(2*np.pi*(520-1400*tt)*tt)*np.exp(-tt*38)+noise(n)*0.15*np.exp(-tt*60),0.9)
     elif name=='coin': add(t0,pluck(3100,0.25,0.07),0.5); add(t0+0.07,pluck(4200,0.3,0.09),0.4)
     elif name=='splash':
         n=int(0.8*SR); t=np.arange(n)/SR; add(t0,noise(n)*np.exp(-t*5)*np.sin(np.pi*np.minimum(1,t*8)),0.5)
