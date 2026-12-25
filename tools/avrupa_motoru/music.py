@@ -106,6 +106,28 @@ for s in d['SC']:
                 for n in ch: add(t,pluck(mt(n),0.16,0.1),0.11)
             add(t,pluck(mt(melo[i%len(melo)]),0.24,0.15),0.18)
             t+=st; i+=1
+    elif m=='austria':
+        # Viyana valsi 3/4: D - A7 - D - G - A7 - D (bas-akor-akor + keman benzeri melodi)
+        chords=[[62,66,69],[61,64,67],[62,66,69],[59,62,67],[61,64,67],[62,66,69],[67,71,74],[62,66,69]]
+        roots=[38,45,38,43,45,38,43,38]
+        melo=[81,79,78,74,76,78, 79,78,76,73,74,76, 78,76,74,71,74,78, 81,79,78,76,74,74]
+        bpm=172; st=60/bpm; t=a+0.1; i=0
+        while t<b-0.4:
+            bar=(i//3)%8; k=i%3; ch=chords[bar]
+            if k==0: add(t,pluck(mt(roots[bar]),0.5,0.32),0.40)
+            else:
+                for n in ch: add(t,pluck(mt(n),0.22,0.12),0.10)
+            add(t,pluck(mt(melo[i%len(melo)]),0.3,0.2),0.20)
+            t+=st; i+=1
+    elif m=='stille':
+        # Sessiz Gece (6/8, G majör) yumuşak çan sesi + pad
+        add(a,pad(mt(55),b-a,0.10)); add(a,pad(mt(62),b-a,0.07))
+        nt=[(67,3),(69,1),(67,2),(64,6),(67,3),(69,1),(67,2),(64,6),(74,6),(74,3),(71,3),(72,6),(72,3),(67,3),(69,6),(69,3),(72,2),(71,1),(69,2),(67,2),(69,1),(67,2),(64,6)]
+        e=0.38; t=a+0.3; j=0
+        while t<b-1.2:
+            n,dd=nt[j%len(nt)]; add(t,pluck(mt(n),dd*e*1.2,0.5)+0.3*pluck(mt(n+12),dd*e*1.2,0.3),0.22)
+            if j%4==0: add(t,pluck(mt(43),1.0,0.6),0.18)
+            t+=dd*e; j+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
