@@ -128,6 +128,19 @@ for s in d['SC']:
             n,dd=nt[j%len(nt)]; add(t,pluck(mt(n),dd*e*1.2,0.5)+0.3*pluck(mt(n+12),dd*e*1.2,0.3),0.22)
             if j%4==0: add(t,pluck(mt(43),1.0,0.6),0.18)
             t+=dd*e; j+=1
+    elif m=='swiss':
+        # Ländler 3/4: G - D7 - G - C - D7 - G (oom-pah-pah + yodel benzeri melodi)
+        chords=[[59,62,67],[60,63,66],[59,62,67],[60,64,67],[60,63,66],[59,62,67],[64,67,71],[59,62,67]]
+        roots=[43,50,43,48,50,43,48,43]
+        melo=[74,71,67,71,74,79, 78,74,72,69,72,78, 76,72,69,72,76,79, 74,71,67,71,74,74]
+        bpm=156; st=60/bpm; t=a+0.1; i=0
+        while t<b-0.4:
+            bar=(i//3)%8; k=i%3; ch=chords[bar]
+            if k==0: add(t,pluck(mt(roots[bar]),0.5,0.32),0.40)
+            else:
+                for n in ch: add(t,pluck(mt(n),0.2,0.11),0.10)
+            add(t,pluck(mt(melo[i%len(melo)]),0.3,0.2),0.20)
+            t+=st; i+=1
     elif m=='gondol':
         add(a,pad(mt(45),b-a,0.12)); add(a,pad(mt(52),b-a,0.08)); add(a,pad(mt(57),b-a,0.06))
         t=a+0.2; i=0
