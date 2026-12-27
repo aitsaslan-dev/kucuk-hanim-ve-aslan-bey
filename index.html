@@ -220,31 +220,29 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 </script>
 <script>
 /* İki mod: Dark = La leçon particulière (Francis Lai, Christian Gaubert) döngüde, Red = Shut Up and Listen (Nicholas Bonnin, Angelicca) döngüde. Müzik Spotify'ın resmî oynatıcısından gelir.
-   Tarayıcılar dokunmadan ses açtırmaz: müzik sayfaya ilk dokunuşta başlar. Seçili moda yeniden basmak duraklatır/sürdürür. */
+   Müzik kendiliğinden başlamaz: seçili moda ya da oynatıcıdaki ▶'a basınca çalar, yeniden basınca durur. Mod değişince yalnızca zaten çalıyorsa yeni şarkıyla sürer. */
 (function () {
   var MUZIK = { dark: 'spotify:track:69psIbj5kjok6dcxsf2yep', red: 'spotify:track:3PNaaKLGYYn1ULNZXyMuWM' };
-  var kok = document.documentElement, mod = kok.dataset.mod, api = null, c = null, hazir = false, caliyor = false, sonPoz = 0, sure = 0, dongu = null, dene = null, dur = false;
+  var kok = document.documentElement, mod = kok.dataset.mod, api = null, c = null, hazir = false, caliyor = false, sonPoz = 0, sure = 0, dongu = null, dene = null, dur = true;
   var btn = [].slice.call(document.querySelectorAll('.modlar button')), not = document.querySelector('.calar-not'), kutu = document.querySelector('.calar');
   function yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  try { dur = localStorage.getItem('kh-muzik-dur') === '1'; } catch (e) {}
   function ciz() { kok.dataset.mod = mod; if (window.khSahne) khSahne(mod); btn.forEach(function (b) { var s = b.dataset.m === mod; b.setAttribute('aria-pressed', s ? 'true' : 'false'); b.dataset.d = s ? (caliyor ? 'cal' : 'dur') : ''; });
-    not.textContent = caliyor || !c ? '' : dur ? 'Müzik duraklatıldı' : 'Müzik için ekrana dokun'; window.khMuzikCaliyor = caliyor; }
+    not.textContent = caliyor || !c ? '' : 'Müzik için ▶ düğmesine bas'; window.khMuzikCaliyor = caliyor; }
   function cal() { if (!c) return; try { c.play(); } catch (e) {} clearTimeout(dene); dene = setTimeout(function () { if (!caliyor && !dur && c) try { c.play(); } catch (e) {} }, 2500); }
   function kur() { 
     if (!api) return; if (c) { try { c.destroy(); } catch (e) {} } kutu.textContent = ''; var y = document.createElement('div'); kutu.appendChild(y); hazir = false; caliyor = false; sonPoz = sure = 0; c = null; clearTimeout(dongu);
     api.createController(y, { uri: MUZIK[mod], width: '100%', height: 80 }, function (k) {
       c = k; k.addListener('ready', function () { if (k !== c) return; hazir = true; if (!dur) cal(); ciz(); });
       k.addListener('playback_update', function (e) { if (k !== c) return; var d = e.data || {}, once = sonPoz, onceSure = sure;
-        if (!d.isPaused) { clearTimeout(dongu); dongu = null; caliyor = true; if (dur) { dur = false; yaz('kh-muzik-dur', ''); } }
+        if (!d.isPaused) { clearTimeout(dongu); dongu = null; caliyor = true; if (dur) { dur = false; } }
         else { caliyor = false; var bitti = (onceSure && once > onceSure - 4000 && d.position < 1000) || (d.duration && d.position >= d.duration - 1500); if (bitti && !dongu && !dur) dongu = setTimeout(bastan, 4000); }
         if (d.duration) sure = d.duration; sonPoz = d.position || 0; ciz(); });
       ciz(); });
   }
   function bastan() { dongu = null; if (caliyor || dur) return; if (c && c.restart) { sonPoz = 0; try { c.restart(); } catch (e) {} cal(); } else kur(); }
   btn.forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var m = b.dataset.m;
-    if (m === mod) { if (caliyor) { dur = true; yaz('kh-muzik-dur', '1'); try { c.pause(); } catch (x) {} } else { dur = false; yaz('kh-muzik-dur', ''); cal(); } ciz(); return; }
-    mod = m; yaz('kh-mod', m); dur = false; yaz('kh-muzik-dur', ''); ciz(); kur(); }); });
-  document.addEventListener('click', function ilk() { if (caliyor || dur) { document.removeEventListener('click', ilk); return; } if (hazir) { cal(); document.removeEventListener('click', ilk); } });
+    if (m === mod) { if (caliyor) { dur = true; try { c.pause(); } catch (x) {} } else { dur = false; cal(); } ciz(); return; }
+    mod = m; yaz('kh-mod', m); dur = !caliyor; ciz(); kur(); }); });
   window.onSpotifyIframeApiReady = function (A) { api = A; kur(); };
   var sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; sc.onerror = function () { not.textContent = 'Spotify oynatıcısı yüklenemedi.'; }; document.body.appendChild(sc);
   ciz();
