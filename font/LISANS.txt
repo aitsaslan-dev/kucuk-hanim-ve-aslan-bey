@@ -1,0 +1,5 @@
+Bodoni Moda ve Hanken Grotesk, SIL Open Font License 1.1 ile dağıtılır. Ayrıntı: https://openfontlicense.org
+Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+
