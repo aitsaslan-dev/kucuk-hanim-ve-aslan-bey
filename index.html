@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){var m='dark';try{if(localStorage.getItem('kh-mod')==='red')m='red'}catch(e){}document.documentElement.dataset.mod=m;document.documentElement.dataset.theme='dark'})()</script>
 <title>Küçük Hanım ve Aslan Bey</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
@@ -144,6 +145,10 @@ footer{color:var(--mute)}
 </head>
 <body>
 <main class="bakim">
+  <div class="modlar" role="group" aria-label="Mod ve müzik">
+    <button type="button" data-m="dark"><span class="mi">🌙</span> Dark Mode</button>
+    <button type="button" data-m="red"><span class="mi">❤️</span> Red Mode</button>
+  </div>
   <h1>Bakımdayız</h1>
   <svg viewBox="68 128 664 664" role="img" aria-label="Küçük Hanım tacıyla pembe puflu koltukta oturuyor, yüzünde bakım maskesi var ve ellerine oje sürüyor">
     <defs>
@@ -219,7 +224,41 @@ footer{color:var(--mute)}
     <!-- parıltılar -->
     <g fill="#ffc94d"><path class="bk-p" d="M110 250q4 22 26 26q-22 4-26 26q-4-22-26-26q22-4 26-26z"/><path class="bk-p p2" d="M700 180q5 26 30 30q-25 5-30 30q-5-25-30-30q25-4 30-30z"/><path class="bk-p p3" d="M716 372q3 16 18 18q-15 3-18 18q-3-15-18-18q15-2 18-18z"/></g>
   </svg>
+  <div class="calar"><div id="kh-calar"></div></div>
+  <p class="calar-not" role="status"></p>
 </main>
+<script>
+/* İki mod: Dark = Golden Brown (Slowed Down Version) döngüde, Red = Spotify listesi döngüde. Müzik Spotify'ın resmî oynatıcısından gelir.
+   Tarayıcılar dokunmadan ses açtırmaz: müzik sayfaya ilk dokunuşta başlar. Seçili moda yeniden basmak duraklatır/sürdürür. */
+(function () {
+  var MUZIK = { dark: 'spotify:track:612bl0KHzyyxEhPzuMqM6e', red: 'spotify:playlist:2cW2GrZgz9FUF6c9EALqga' };
+  var kok = document.documentElement, mod = kok.dataset.mod, api = null, c = null, hazir = false, caliyor = false, sonPoz = 0, sure = 0, dongu = null, dene = null, dur = false;
+  var btn = [].slice.call(document.querySelectorAll('.modlar button')), not = document.querySelector('.calar-not'), kutu = document.querySelector('.calar');
+  function yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  try { dur = localStorage.getItem('kh-muzik-dur') === '1'; } catch (e) {}
+  function ciz() { kok.dataset.mod = mod; btn.forEach(function (b) { var s = b.dataset.m === mod; b.setAttribute('aria-pressed', s ? 'true' : 'false'); b.querySelector('.mi').textContent = s && caliyor ? '⏸' : s ? '▶' : b.dataset.m === 'dark' ? '🌙' : '❤️'; });
+    not.textContent = caliyor || !c ? '' : dur ? 'Müzik duraklatıldı' : '🎵 Müzik için ekrana dokun'; window.khMuzikCaliyor = caliyor; }
+  function cal() { if (!c) return; try { c.play(); } catch (e) {} clearTimeout(dene); dene = setTimeout(function () { if (!caliyor && !dur && c) try { c.play(); } catch (e) {} }, 2500); }
+  function kur() { /* yeni oynatıcı: liste baştan başlar */
+    if (!api) return; if (c) { try { c.destroy(); } catch (e) {} } kutu.textContent = ''; var y = document.createElement('div'); kutu.appendChild(y); hazir = false; caliyor = false; sonPoz = sure = 0; c = null; clearTimeout(dongu);
+    api.createController(y, { uri: MUZIK[mod], width: '100%', height: 80 }, function (k) {
+      c = k; k.addListener('ready', function () { if (k !== c) return; hazir = true; if (!dur) cal(); ciz(); });
+      k.addListener('playback_update', function (e) { if (k !== c) return; var d = e.data || {}, once = sonPoz, onceSure = sure;
+        if (!d.isPaused) { clearTimeout(dongu); dongu = null; caliyor = true; if (dur) { dur = false; yaz('kh-muzik-dur', ''); } }
+        else { caliyor = false; var bitti = (onceSure && once > onceSure - 4000 && d.position < 1000) || (d.duration && d.position >= d.duration - 1500); if (bitti && !dongu && !dur) dongu = setTimeout(bastan, 4000); }
+        if (d.duration) sure = d.duration; sonPoz = d.position || 0; ciz(); });
+      ciz(); });
+  }
+  function bastan() { dongu = null; if (caliyor || dur) return; if (mod === 'dark' && c && c.restart) { sonPoz = 0; try { c.restart(); } catch (e) {} cal(); } else kur(); }
+  btn.forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var m = b.dataset.m;
+    if (m === mod) { if (caliyor) { dur = true; yaz('kh-muzik-dur', '1'); try { c.pause(); } catch (x) {} } else { dur = false; yaz('kh-muzik-dur', ''); cal(); } ciz(); return; }
+    mod = m; yaz('kh-mod', m); dur = false; yaz('kh-muzik-dur', ''); ciz(); kur(); }); });
+  document.addEventListener('click', function ilk() { if (caliyor || dur) { document.removeEventListener('click', ilk); return; } if (hazir) { cal(); document.removeEventListener('click', ilk); } });
+  window.onSpotifyIframeApiReady = function (A) { api = A; kur(); };
+  var sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; sc.onerror = function () { not.textContent = 'Spotify oynatıcısı yüklenemedi.'; }; document.body.appendChild(sc);
+  ciz();
+})();
+</script>
 <script>
 /* 17.12.2026: ntfy.sh tarayıcıdan gelen gönderimleri (Origin başlıklı istekleri) 403 ile engelliyor. Site artık ntfy.envs.net kullanır;
    GitHub Actions oradaki bildirimleri telefonun abone olduğu ntfy.sh konusuna sunucudan aktarır.
@@ -487,7 +526,7 @@ footer{color:var(--mute)}
 /* Bakım ekranı (27.12.2026): ana sayfada yalnızca bu görünür; eski içerik git geçmişinde */
 .bakim{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px 84px}
 .bakim h1{font-size:clamp(46px,13vw,84px);margin:0;padding:0 .08em .12em;text-align:center}
-.bakim svg{display:block;width:min(100%,calc(100dvh - 230px),680px);min-width:min(100%,280px);height:auto;overflow:visible}
+.bakim svg{display:block;width:min(100%,calc(100dvh - 390px),680px);min-width:min(100%,280px);height:auto;overflow:visible}
 .bk-nefes{animation:bkNefes 4s ease-in-out infinite;transform-origin:400px 640px}@keyframes bkNefes{50%{transform:scaleY(1.008)}}
 .bk-bas{animation:bkBas 6s ease-in-out infinite;transform-origin:400px 380px}@keyframes bkBas{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(1.5deg)}}
 .bk-goz{animation:bkGoz 4.6s infinite;transform-origin:400px 307px}@keyframes bkGoz{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
@@ -497,6 +536,22 @@ footer{color:var(--mute)}
 @keyframes bkT1{0%,4%{opacity:0}13%,97%{opacity:1}100%{opacity:0}}@keyframes bkT2{0%,21%{opacity:0}32%,97%{opacity:1}100%{opacity:0}}@keyframes bkT3{0%,41%{opacity:0}52%,97%{opacity:1}100%{opacity:0}}@keyframes bkT4{0%,61%{opacity:0}72%,97%{opacity:1}100%{opacity:0}}
 .bk-p{animation:bkP 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.p2{animation-delay:-1s}.p3{animation-delay:-1.9s}@keyframes bkP{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.bakim svg *{animation:none!important}.bk-firca{transform:translate(436px,440px)}}
+:root[data-mod=dark]{--bg:#150e08;--paper:#22170e;--ink:#fbeed8;--mute:#c9ad86;--acc:#c98a3a;--gold:#f0be62;--line:#46311c;--glow:rgba(201,138,58,.35)}
+:root[data-mod=red]{--bg:#25030a;--paper:#3a0812;--ink:#ffeaea;--mute:#e3a3a8;--acc:#ff3b52;--gold:#ff9a7a;--line:#6a1826;--glow:rgba(255,59,82,.4)}
+:root[data-mod=dark] body{background:radial-gradient(900px 560px at 85% -5%,rgba(214,150,62,.42),transparent 62%),radial-gradient(800px 560px at 0% 100%,rgba(120,70,24,.45),transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-mod=red] body{background:radial-gradient(900px 560px at 85% -5%,rgba(255,45,70,.5),transparent 62%),radial-gradient(800px 560px at 0% 100%,rgba(160,8,34,.6),transparent 60%),var(--bg);background-attachment:fixed}
+.modlar{display:flex;gap:10px;margin-bottom:6px}
+.modlar button{font:800 16px Nunito,system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.modlar button[aria-pressed=true]{background:linear-gradient(90deg,var(--acc),var(--gold));color:#1a0a08;border-color:transparent}
+.modlar button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.calar{width:min(100%,420px);height:80px;margin-top:6px}.calar iframe{display:block;border:0;border-radius:12px;width:100%}
+.calar-not{margin:0;min-height:24px;font-size:15px;color:var(--mute);text-align:center}
+.sb-sifre{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.sb-sifre[hidden]{display:none}
+.sb-sifre p{font-weight:800}.sb-sifre input{width:100%;max-width:260px;font:800 24px Nunito,system-ui,sans-serif;letter-spacing:.3em;text-align:center;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.sb-sifre input::placeholder{letter-spacing:0;font-size:18px}.sb-sifre input:focus{outline:none;border-color:var(--acc)}
+.sb-sifre .sb-sifrenot{min-height:24px;color:var(--ink);font-size:15px}
+.sb-giris .sb-geri{border:0;background:transparent;font-size:15px;min-height:44px;padding:8px}
 .kapali{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#1a0f22 center/cover no-repeat;overflow:hidden}
 .kapali::before{content:'';position:absolute;inset:0;background:rgba(20,10,30,.72)}
 .kapali span{position:relative;color:#fff;font:800 17px Nunito,system-ui,sans-serif;padding:12px;text-align:center}
@@ -729,7 +784,7 @@ footer{color:var(--mute)}
 })();
 </script>
 <script>
-/* Konuşma paneli: KucukHanim ve Ayi şifresiz girer. Mesajlar ntfy.sh üzerinden anında gider;
+/* Konuşma paneli: KucukHanim ve Ayi şifreyle girer (KILIT). Mesajlar ntfy.sh üzerinden anında gider;
    GitHub Actions kalıcı kopyayı data/sohbet.json'da tutar. Her mesaj 24 saat sonra kaybolur, yalnızca son 10 mesaj görünür; 11. ve daha eskisi her zaman silinir (cihaz yedeği ve kalıcı dosya dahil). */
 (function () {
   var SOHBET = 'https://ntfy.envs.net/kh-ab-sohbet-fa3dba7cb31758c9', DURUM = 'https://ntfy.envs.net/kh-ab-durum-23ebacd28e5436f3';
@@ -1005,6 +1060,7 @@ footer{color:var(--mute)}
 
   var ilkCizim = true;
   function ciz() {
+    if (!ben) { liste.textContent = ''; rozet.hidden = true; return; }
     var g = gorunen(), altta = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
     liste.textContent = '';
     if (!g.length) liste.appendChild(el('p', 'sb-bos', 'Henüz mesaj yok. Çevrim dışı olsa bile mesaj bırakabilirsin, girdiğinde görecek.'));
@@ -1036,12 +1092,38 @@ footer{color:var(--mute)}
     durumYazi.textContent = cevrim ? 'çevrim içi' : oSon ? 'son görülme ' + saat(oSon) : 'çevrim dışı';
     yaziyor.textContent = simdi - oYaziyor < 5 ? o.ad + ' yazıyor…' : '';
   }
+  // ---- giriş şifresi: kodda yalnızca tuzlu özet durur. Doğru girilince cihaz Çıkış'a basılana kadar hatırlar. bas: şifrenin istenmeye başladığı an ----
+  var KILIT = { Ayi: { t: 'b57c22aa155cdc2c80754b479605478a', h: '3a594f6369f4b0cc4a38205b7cd82965922797c77fee9f697775d26b248dd593', bas: 0 }, KucukHanim: { t: 'bdd530f10a16251fbef65a189b76b4b4', h: 'a6537b05240770f159d65e0d39b5086b53bddbe8824cafb132d3cf7c2b355230', bas: Date.parse('2026-12-27T19:00:00+03:00') } };
+  function kilitli(k) { return Date.now() >= KILIT[k].bas && ls('sb-kilit-' + k) !== KILIT[k].h; }
+  function ozet(k, sifre) {
+    var tuz = new Uint8Array(KILIT[k].t.match(/../g).map(function (x) { return parseInt(x, 16); }));
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(sifre), 'PBKDF2', false, ['deriveBits']).then(function (a) { return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: tuz, iterations: 200000 }, a, 256); })
+      .then(function (b) { return [].map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  var sifreForm = el('form', 'sb-sifre'), sifreAd = el('p'), sifreGir = el('input'), sifreBtn = el('button', null, 'Giriş yap'), sifreGeri = el('button', 'sb-geri', '← Geri'), sifreNot = el('p', 'sb-sifrenot'), sifreKim = null, yanlis = 0;
+  sifreForm.hidden = true; sifreGir.type = 'password'; sifreGir.inputMode = 'numeric'; sifreGir.maxLength = 12; sifreGir.placeholder = 'Şifre'; sifreGir.autocomplete = 'off'; sifreGir.setAttribute('aria-label', 'Şifre'); sifreBtn.type = 'submit'; sifreGeri.type = 'button'; sifreNot.setAttribute('role', 'alert');
+  [sifreAd, sifreGir, sifreBtn, sifreNot, sifreGeri].forEach(function (x) { sifreForm.appendChild(x); }); giris.appendChild(sifreForm);
+  function sifreSor(k) {
+    sifreKim = k; [].forEach.call(giris.children, function (x) { x.hidden = k ? x !== sifreForm : x === sifreForm; }); sifreGir.value = ''; sifreNot.textContent = '';
+    if (k) { sifreAd.textContent = '🔒 ' + KISI[k].ikon + ' ' + KISI[k].ad + ' şifresi'; if (acik) setTimeout(function () { sifreGir.focus(); }, 50); }
+  }
+  sifreGeri.addEventListener('click', function () { sifreSor(null); });
+  sifreForm.addEventListener('submit', function (e) {
+    e.preventDefault(); var k = sifreKim, v = sifreGir.value.trim(); if (!k || !v || sifreBtn.disabled) return; sifreBtn.disabled = true;
+    ozet(k, v).then(function (h) {
+      if (h === KILIT[k].h) { yanlis = 0; sifreBtn.disabled = false; ls('sb-kilit-' + k, h); sifreSor(null); girisYap(k); return; }
+      yanlis++; sifreGir.value = ''; var bekle = yanlis % 5 === 0; sifreNot.textContent = bekle ? 'Çok fazla yanlış deneme. 30 saniye bekle.' : 'Şifre yanlış, tekrar dene.';
+      setTimeout(function () { sifreBtn.disabled = false; if (bekle) sifreNot.textContent = ''; }, bekle ? 30000 : 300);
+    }).catch(function () { sifreBtn.disabled = false; sifreNot.textContent = 'Bu tarayıcı şifreyi doğrulayamadı. Güncel bir tarayıcıyla dene.'; });
+  });
+  function kilitle() { var k = ben; if (!k) return; if (acik) gonder(DURUM + '?cache=no', { k: k, d: 'off' }, false); ben = null; clearInterval(nabiz); nabiz = null; ekran(); sifreSor(k); }
+  setInterval(function () { if (ben && kilitli(ben)) kilitle(); }, 3000);
   function ekran() {
     var g = !!ben; giris.hidden = g; liste.hidden = !g; form.hidden = !g; yaziyor.hidden = !g; not.hidden = !g; cikis.hidden = !g; durum.hidden = !g;
     if (!g) baslik.textContent = 'Sohbet'; durumCiz(); ciz();
   }
-  function girisYap(k) { ben = k; ls('sb-ben', k); ekran(); canliBasla(); setTimeout(function () { girdi.focus(); }, 50); }
-  cikis.addEventListener('click', function () { if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); ben = null; ls('sb-ben', null); clearInterval(nabiz); nabiz = null; ekran(); });
+  function girisYap(k) { if (kilitli(k)) { sifreSor(k); return; } ben = k; ls('sb-ben', k); ekran(); canliBasla(); setTimeout(function () { girdi.focus(); }, 50); }
+  cikis.addEventListener('click', function () { if (ben) { gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); ls('sb-kilit-' + ben, null); } ben = null; sifreSor(null); ls('sb-ben', null); clearInterval(nabiz); nabiz = null; ekran(); });
   ac.addEventListener('click', function () { acik = true; ilkCizim = true; panel.hidden = false; ac.hidden = true; ekran(); yokla(bosluk(), 2); if (ben) { girdi.focus(); nabizAt(); } });
   kapat.addEventListener('click', function () { acik = false; panel.hidden = true; ac.hidden = false; ac.focus(); if (ben) gonder(DURUM + '?cache=no', { k: ben, d: 'off' }, false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && acik) kapat.click(); });
@@ -1136,7 +1218,7 @@ footer{color:var(--mute)}
     }).catch(function () { if (n < 3) return new Promise(function (ok) { setTimeout(ok, [3000, 10000, 30000][n]); }).then(function () { return yokla(sonra, n + 1); }); });
   }
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
-  ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null;
+  ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null; if (ben && kilitli(ben)) { sifreSor(ben); ben = null; }
   silinenSinir = +(ls('sb-silinen') || 0); if (!(silinenSinir < Date.now() / 1000)) silinenSinir = 0;
   yedekOku();
   ekran();
@@ -1157,7 +1239,7 @@ footer{color:var(--mute)}
   }
   function guncelle() {
     var oynayan = [].some.call(document.querySelectorAll('video'), function (v) { return !v.paused && !v.ended; });
-    if ((girdi.value && girdi.value.trim()) || oynayan || document.querySelector('.kh-efekt, .sb-isik')) { setTimeout(guncelle, 15000); return; }
+    if ((girdi.value && girdi.value.trim()) || sifreGir.value || window.khMuzikCaliyor || oynayan || document.querySelector('.kh-efekt, .sb-isik')) { setTimeout(guncelle, 15000); return; }
     try { sessionStorage.setItem('sb-guncelleme', String(Date.now())); sessionStorage.setItem('sb-yeniden-ac', acik ? '1' : ''); sessionStorage.setItem('sb-kaydir', String(window.scrollY || 0)); } catch (e) {}
     location.reload();
   }
