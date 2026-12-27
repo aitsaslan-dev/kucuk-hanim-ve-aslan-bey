@@ -232,10 +232,10 @@ footer{color:var(--mute)}
   <div class="calar"><div id="kh-calar"></div></div>
 </main>
 <script>
-/* İki mod: Dark = Golden Brown (Slowed Down Version) döngüde, Red = Shut Up and Listen (Nicholas Bonnin, Angelicca) döngüde. Müzik Spotify'ın resmî oynatıcısından gelir.
+/* İki mod: Dark = La leçon particulière (Francis Lai, Christian Gaubert) döngüde, Red = Shut Up and Listen (Nicholas Bonnin, Angelicca) döngüde. Müzik Spotify'ın resmî oynatıcısından gelir.
    Tarayıcılar dokunmadan ses açtırmaz: müzik sayfaya ilk dokunuşta başlar. Seçili moda yeniden basmak duraklatır/sürdürür. */
 (function () {
-  var MUZIK = { dark: 'spotify:track:612bl0KHzyyxEhPzuMqM6e', red: 'spotify:track:3PNaaKLGYYn1ULNZXyMuWM' };
+  var MUZIK = { dark: 'spotify:track:69psIbj5kjok6dcxsf2yep', red: 'spotify:track:3PNaaKLGYYn1ULNZXyMuWM' };
   var kok = document.documentElement, mod = kok.dataset.mod, api = null, c = null, hazir = false, caliyor = false, sonPoz = 0, sure = 0, dongu = null, dene = null, dur = false;
   var btn = [].slice.call(document.querySelectorAll('.modlar button')), not = document.querySelector('.calar-not'), kutu = document.querySelector('.calar');
   function yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
