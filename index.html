@@ -150,7 +150,7 @@ footer{color:var(--mute)}
     <button type="button" data-m="red"><span class="mi">❤️</span> Red Mode</button>
   </div>
   <h1>Bakımdayız</h1>
-  <svg viewBox="104 -30 752 822" role="img" aria-label="Arkada kılıcına iki eliyle dayanmış bir şövalye silüeti; önde Küçük Hanım tacıyla pembe puflu koltukta oturuyor, yüzünde bakım maskesi var ve ellerine oje sürüyor">
+  <svg viewBox="70 -332 660 1112" role="img" aria-label="Arkada kılıcına iki eliyle dayanmış bir şövalye silüeti; önde Küçük Hanım tacıyla pembe puflu koltukta oturuyor, yüzünde bakım maskesi var ve ellerine oje sürüyor">
     <defs>
       <radialGradient id="bkP" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#ffc4dc"/><stop offset=".6" stop-color="#fb8fb9"/><stop offset="1" stop-color="#e96a9c"/></radialGradient>
       <linearGradient id="bkS" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#ee75a5"/></linearGradient>
@@ -158,28 +158,11 @@ footer{color:var(--mute)}
       <linearGradient id="bkM" x2="0" y2="1"><stop offset="0" stop-color="#c9f2d6"/><stop offset="1" stop-color="#93d9b0"/></linearGradient>
       <linearGradient id="bkR" x2="0" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#f1e4da"/></linearGradient>
     </defs>
-    <!-- şövalye silüeti: iki eli kabzada, kılıcın ucu yerde, başı önde -->
-    <radialGradient id="bkI"><stop offset="0" stop-color="var(--acc)" stop-opacity=".5"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient>
-    <ellipse cx="690" cy="330" rx="330" ry="420" fill="url(#bkI)"/>
-    <g class="bk-sov" transform="translate(722 742)">
-      <ellipse cy="4" rx="128" ry="14" opacity=".6"/>
-      <path d="M-70-590C-120-560-112-300-128-6Q-90-18-62-6Q-30-16 0-6Q30-16 62-6Q90-18 128-6C112-300 120-560 70-590Z" class="pel"/>
-      <path d="M-58-330L-10-330L-20-168L-24-26Q-20-6-34 0H-78Q-80-16-60-28L-66-168Z M58-330L10-330L20-168L24-26Q20-6 34 0H78Q80-16 60-28L66-168Z"/>
-      <path d="M-68-186Q-44-204-18-186L-22-160Q-44-148-66-160Z M68-186Q44-204 18-186L22-160Q44-148 66-160Z"/>
-      <path d="M-62-366H62L84-262Q56-244 34-262L0-236L-34-262Q-56-244-84-262Z"/>
-      <path d="M-82-572Q0-600 82-572Q92-470 60-362Q0-346-60-362Q-92-470-82-572Z"/>
-      <path d="M0-586V-352M-74-470Q0-440 74-470M-64-402Q0-378 64-402" class="cz"/>
-      <path d="M-94-540L-130-436L-116-412L-14-372L-8-398L-88-444L-62-530Z M94-540L130-436L116-412L14-372L8-398L88-444L62-530Z"/>
-      <path d="M-54-584C-92-606-138-576-140-528Q-110-506-68-520Z M54-584C92-606 138-576 140-528Q110-506 68-520Z"/>
-      <path d="M-134-548Q-104-532-64-544M134-548Q104-532 64-544" class="cz"/>
-      <path d="M-9-332H9L7-34L0 0L-7-34Z" class="kl"/><path d="M0-318V-50" class="cz"/>
-      <path d="M-58-346Q0-334 58-346V-332Q0-320-58-332Z" class="kl"/><path d="M-6-402H6V-340H-6Z" class="kl"/><circle cy="-412" r="12" class="kl"/>
-      <path d="M-26-402Q0-414 26-400Q30-384 22-376Q0-368-24-378Q-30-390-26-402Z M-22-380Q0-390 24-378Q26-362 18-356Q0-350-20-357Q-26-368-22-380Z"/>
-      <path d="M0-706C36-706 52-676 50-640C50-606 30-580 0-564C-30-580-50-606-50-640C-52-676-36-706 0-706Z"/>
-      <path d="M-42-622L-6-606V-570M42-622L6-606V-570M0-704V-612" class="cz"/><path d="M-40-627L-7-613L-9-604L-38-616Z M40-627L7-613L9-604L38-616Z" class="yr"/>
-      <path d="M-4-700C-20-752 24-768 52-742C78-720 74-676 62-650C62-690 40-716 6-702Z" class="pel"/>
-    </g>
-    <ellipse cx="400" cy="752" rx="262" ry="36" fill="#7a2a5a" opacity=".18"/>
+    <!-- şövalye: 3B render, tam arkada; iki eli kabzada, kılıcı yerde -->
+    <radialGradient id="bkI"><stop offset="0" stop-color="var(--acc)" stop-opacity=".42"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></radialGradient>
+    <ellipse cx="400" cy="70" rx="470" ry="470" fill="url(#bkI)"/>
+    <g class="bk-sov"><image class="sv-dark" href="bakim/sovalye_dark.webp?v=1" x="16" y="-349" width="768" height="1024"/><image class="sv-red" href="bakim/sovalye_red.webp?v=1" x="16" y="-349" width="768" height="1024"/></g>
+    <ellipse cx="400" cy="752" rx="300" ry="26" fill="#7a2a5a" opacity=".18"/>
     <!-- koltuk: ayaklar, sırt, minder -->
     <g fill="#d19a1c"><path d="M205 700h34l-8 56h-16z"/><path d="M561 700h34l-10 56h-16z"/></g>
     <g fill="url(#bkP)" stroke="#d95a8e" stroke-width="3">
@@ -243,16 +226,16 @@ footer{color:var(--mute)}
       <ellipse cx="55" cy="11" rx="7" ry="5" fill="#ff7a10" transform="rotate(24 55 11)"/><ellipse cx="50" cy="39" rx="6" ry="4.5" fill="#ff7a10"/>
     </g>
     <!-- parıltılar -->
-    <g fill="#ffc94d"><path class="bk-p" d="M110 250q4 22 26 26q-22 4-26 26q-4-22-26-26q22-4 26-26z"/><path class="bk-p p2" d="M196 150q5 26 30 30q-25 5-30 30q-5-25-30-30q25-4 30-30z"/><path class="bk-p p3" d="M480 92q3 16 18 18q-15 3-18 18q-3-15-18-18q15-2 18-18z"/></g>
+    <g fill="#ffc94d"><path class="bk-p" d="M110 250q4 22 26 26q-22 4-26 26q-4-22-26-26q22-4 26-26z"/><path class="bk-p p2" d="M700 250q5 26 30 30q-25 5-30 30q-5-25-30-30q25-4 30-30z"/><path class="bk-p p3" d="M150 170q3 16 18 18q-15 3-18 18q-3-15-18-18q15-2 18-18z"/></g>
   </svg>
-  <div class="calar"><div id="kh-calar"></div></div>
   <p class="calar-not" role="status"></p>
+  <div class="calar"><div id="kh-calar"></div></div>
 </main>
 <script>
-/* İki mod: Dark = Golden Brown (Slowed Down Version) döngüde, Red = Spotify listesi döngüde. Müzik Spotify'ın resmî oynatıcısından gelir.
+/* İki mod: Dark = Golden Brown (Slowed Down Version) döngüde, Red = Shut Up and Listen (Nicholas Bonnin, Angelicca) döngüde. Müzik Spotify'ın resmî oynatıcısından gelir.
    Tarayıcılar dokunmadan ses açtırmaz: müzik sayfaya ilk dokunuşta başlar. Seçili moda yeniden basmak duraklatır/sürdürür. */
 (function () {
-  var MUZIK = { dark: 'spotify:track:612bl0KHzyyxEhPzuMqM6e', red: 'spotify:playlist:2cW2GrZgz9FUF6c9EALqga' };
+  var MUZIK = { dark: 'spotify:track:612bl0KHzyyxEhPzuMqM6e', red: 'spotify:track:3PNaaKLGYYn1ULNZXyMuWM' };
   var kok = document.documentElement, mod = kok.dataset.mod, api = null, c = null, hazir = false, caliyor = false, sonPoz = 0, sure = 0, dongu = null, dene = null, dur = false;
   var btn = [].slice.call(document.querySelectorAll('.modlar button')), not = document.querySelector('.calar-not'), kutu = document.querySelector('.calar');
   function yaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -260,7 +243,7 @@ footer{color:var(--mute)}
   function ciz() { kok.dataset.mod = mod; btn.forEach(function (b) { var s = b.dataset.m === mod; b.setAttribute('aria-pressed', s ? 'true' : 'false'); b.querySelector('.mi').textContent = s && caliyor ? '⏸' : s ? '▶' : b.dataset.m === 'dark' ? '🌙' : '❤️'; });
     not.textContent = caliyor || !c ? '' : dur ? 'Müzik duraklatıldı' : '🎵 Müzik için ekrana dokun'; window.khMuzikCaliyor = caliyor; }
   function cal() { if (!c) return; try { c.play(); } catch (e) {} clearTimeout(dene); dene = setTimeout(function () { if (!caliyor && !dur && c) try { c.play(); } catch (e) {} }, 2500); }
-  function kur() { /* yeni oynatıcı: liste baştan başlar */
+  function kur() { 
     if (!api) return; if (c) { try { c.destroy(); } catch (e) {} } kutu.textContent = ''; var y = document.createElement('div'); kutu.appendChild(y); hazir = false; caliyor = false; sonPoz = sure = 0; c = null; clearTimeout(dongu);
     api.createController(y, { uri: MUZIK[mod], width: '100%', height: 80 }, function (k) {
       c = k; k.addListener('ready', function () { if (k !== c) return; hazir = true; if (!dur) cal(); ciz(); });
@@ -270,7 +253,7 @@ footer{color:var(--mute)}
         if (d.duration) sure = d.duration; sonPoz = d.position || 0; ciz(); });
       ciz(); });
   }
-  function bastan() { dongu = null; if (caliyor || dur) return; if (mod === 'dark' && c && c.restart) { sonPoz = 0; try { c.restart(); } catch (e) {} cal(); } else kur(); }
+  function bastan() { dongu = null; if (caliyor || dur) return; if (c && c.restart) { sonPoz = 0; try { c.restart(); } catch (e) {} cal(); } else kur(); }
   btn.forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var m = b.dataset.m;
     if (m === mod) { if (caliyor) { dur = true; yaz('kh-muzik-dur', '1'); try { c.pause(); } catch (x) {} } else { dur = false; yaz('kh-muzik-dur', ''); cal(); } ciz(); return; }
     mod = m; yaz('kh-mod', m); dur = false; yaz('kh-muzik-dur', ''); ciz(); kur(); }); });
@@ -547,7 +530,7 @@ footer{color:var(--mute)}
 /* Bakım ekranı (27.12.2026): ana sayfada yalnızca bu görünür; eski içerik git geçmişinde */
 .bakim{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px 12px 84px}
 .bakim h1{font-size:clamp(46px,13vw,84px);margin:0;padding:0 .08em .12em;text-align:center}
-.bakim svg{display:block;width:min(100%,calc((100dvh - 372px)*.915),680px);min-width:min(100%,280px);height:auto;overflow:visible}
+.bakim svg{display:block;width:min(100%,calc((100dvh - 350px)*.594),620px);min-width:min(100%,290px);height:auto;overflow:visible}
 .bk-nefes{animation:bkNefes 4s ease-in-out infinite;transform-origin:400px 640px}@keyframes bkNefes{50%{transform:scaleY(1.008)}}
 .bk-bas{animation:bkBas 6s ease-in-out infinite;transform-origin:400px 380px}@keyframes bkBas{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(1.5deg)}}
 .bk-goz{animation:bkGoz 4.6s infinite;transform-origin:400px 307px}@keyframes bkGoz{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
@@ -561,9 +544,8 @@ footer{color:var(--mute)}
 :root[data-mod=red]{--bg:#25030a;--paper:#3a0812;--ink:#ffeaea;--mute:#e3a3a8;--acc:#ff3b52;--gold:#ff9a7a;--line:#6a1826;--glow:rgba(255,59,82,.4)}
 :root[data-mod=dark] body{background:radial-gradient(900px 560px at 85% -5%,rgba(214,150,62,.42),transparent 62%),radial-gradient(800px 560px at 0% 100%,rgba(120,70,24,.45),transparent 60%),var(--bg);background-attachment:fixed}
 :root[data-mod=red] body{background:radial-gradient(900px 560px at 85% -5%,rgba(255,45,70,.5),transparent 62%),radial-gradient(800px 560px at 0% 100%,rgba(160,8,34,.6),transparent 60%),var(--bg);background-attachment:fixed}
-.bk-sov{fill:color-mix(in srgb,var(--bg) 78%,#000);stroke:color-mix(in srgb,var(--gold) 38%,transparent);stroke-width:2.2;stroke-linejoin:round;opacity:.8;animation:bkSov 7s ease-in-out infinite}
-.bk-sov .pel{fill:color-mix(in srgb,var(--bg) 88%,var(--acc))}.bk-sov .kl{fill:color-mix(in srgb,var(--bg) 62%,var(--gold))}.bk-sov .cz{fill:none;opacity:.55}.bk-sov .yr{fill:#000;stroke:none}
-@keyframes bkSov{50%{opacity:.6}}
+.bk-sov{animation:bkSov 7s ease-in-out infinite;opacity:.78}.bk-sov image{display:none}:root[data-mod=dark] .sv-dark,:root[data-mod=red] .sv-red{display:inline}
+@keyframes bkSov{50%{opacity:.58}}
 .modlar{display:flex;gap:10px;margin-bottom:6px}
 .modlar button{font:800 16px Nunito,system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
 .modlar button[aria-pressed=true]{background:linear-gradient(90deg,var(--acc),var(--gold));color:#1a0a08;border-color:transparent}
