@@ -1225,7 +1225,7 @@ footer{color:var(--mute)}
   }
   // ---- geçmiş: kalıcı dosya + son 12 saatin ntfy kaydı ----
   ben = KISI[ls('sb-ben')] ? ls('sb-ben') : null; if (ben && kilitli(ben)) { sifreSor(ben); ben = null; }
-  silinenSinir = +(ls('sb-silinen') || 0); if (!(silinenSinir < Date.now() / 1000)) silinenSinir = 0;
+  silinenSinir = +(ls('sb-silinen') || 0); if (!(silinenSinir < Date.now() / 1000)) silinenSinir = 0; silinenSinir = Math.max(silinenSinir, 1798377800); /* 27.12.2026 sohbet temizliği: bu andan eski mesajlar hiçbir cihazda gösterilmez */
   yedekOku();
   ekran();
   fetch('data/sohbet.json?' + Date.now()).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (d) {
