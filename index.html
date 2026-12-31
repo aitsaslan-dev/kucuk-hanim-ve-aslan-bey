@@ -219,9 +219,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
   </div>
 </main>
 <script>
-/* Yılbaşı Özel: 31.12.2026 23:30'da (İstanbul) kendiliğinden açılır, bakım ekranı askıya alınır. */
+/* Yılbaşı Özel: 31.12.2026 22:48'de hemen yayına alındı, bakım ekranı askıda. Bakıma dönmek için YB = false. */
 (function () {
-  var YB = true, ZAMAN = Date.parse('2026-12-31T23:30:00+03:00'), z = null;
+  var YB = true, ZAMAN = 0, z = null;
   function ac() {
     if (!YB || Date.now() < ZAMAN) return; clearInterval(z);
     document.documentElement.setAttribute('data-yb', ''); document.querySelector('.sayfa h1').textContent = 'Yılbaşı Özel'; document.title = 'Yılbaşı Özel · Küçük Hanım ve Aslan Bey';
