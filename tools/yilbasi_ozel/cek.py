@@ -4,7 +4,8 @@ K='/home/claude/film/ozel/'; PC=os.environ.get('PACE','1')
 with sync_playwright() as p:
     b=p.chromium.launch(); s=b.new_page(viewport={'width':1280,'height':720}); er=[]; s.on('pageerror',lambda e:er.append(str(e)[:300])); s.add_init_script(f'window.PACE={PC}'); s.goto('file://'+K+'ozel.html'); s.wait_for_timeout(500)
     def al(t,q): return base64.b64decode(s.evaluate(f"(render({t}),document.getElementById('c').toDataURL('image/jpeg',{q}))").split(',',1)[1])
-    if sys.argv[1]=='denet': print(s.evaluate('denetle()'))
+    if sys.argv[1]=='tara': print(s.evaluate('()=>{const h=[];for(let t=0;t<T;t+=.35){try{render(t)}catch(e){h.push(t.toFixed(1)+":"+e.message)}}return h.slice(0,8)}'))
+    elif sys.argv[1]=='denet': print(s.evaluate('denetle()'))
     elif sys.argv[1]=='bilgi':
         d=json.loads(s.evaluate('info()')) if not er else None
         if d: json.dump(d,open(K+'info.json','w'),ensure_ascii=False); print('toplam',round(d['total'],1),'replik',d['n']); print(' | '.join('%s %.0f-%.0f'%(x['n'],x['a'],x['b']) for x in d['SC']))
