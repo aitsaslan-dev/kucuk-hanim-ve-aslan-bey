@@ -72,6 +72,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 }
 @media (max-height:640px) and (max-aspect-ratio:1/1){h1{font-size:clamp(44px,10.5svh,64px)}}
 @media (prefers-reduced-motion:reduce){.sov,.goz,.el,.mi i{animation:none!important}.goz{opacity:0}.kat,:root{transition:none}#toz{display:none}}
+/* ---- yılbaşı özel bölümü: saati gelince açılır ---- */
+.ozel-git{grid-area:sah;align-self:end;justify-self:center;z-index:3;margin-bottom:-14px;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--acc);color:var(--ustu);font-size:17px;font-weight:650;text-decoration:none;box-shadow:0 10px 34px -8px var(--glow)}
+.ozel-git:hover{filter:brightness(1.1)}
+.ozel{padding:56px 16px max(64px,env(safe-area-inset-bottom));background:var(--paper)}
+.ozel article{width:min(100%,1040px);margin:0 auto}
+.ozel h2{margin:0 0 6px;font:500 clamp(34px,7vw,64px)/1.05 var(--bas);letter-spacing:-.03em;text-wrap:balance}
+.ozel p{margin:0 0 20px;color:var(--mute);font-size:17px}
+.ozel video{display:block;width:100%;aspect-ratio:16/9;border-radius:18px;background:#000;box-shadow:0 0 0 1px var(--line)}
+.ozel[hidden],.ozel-git[hidden]{display:none}
+@media (min-aspect-ratio:1/1) and (min-width:820px){.ozel-git{grid-area:bas;justify-self:start;margin-bottom:26px}}
 /* ---- sohbet ---- */
 .sb-ac{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:80px;height:80px;border:0;border-radius:14px;background:var(--acc);color:var(--ustu);font:650 14px/1 var(--ui);cursor:pointer;transition:filter .2s}
 .sb-ac:hover{filter:brightness(1.1)}
@@ -202,12 +212,27 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
     <div class="kat dark" data-mod="dark"><img class="sov" alt=""><div class="han"><img alt=""><div class="goz"></div><div class="el"></div></div></div>
     <div class="kat red" data-mod="red"><img class="sov" alt=""><div class="han"><img alt=""><div class="goz"></div><div class="el"></div></div></div>
   </div></div>
+  <a class="ozel-git" href="#yilbasi" hidden>▶ Yılbaşı özel bölümünü izle</a>
   <canvas id="toz" aria-hidden="true"></canvas>
   <div class="alt">
     <p class="calar-not" role="status"></p>
     <div class="calar"><div id="kh-calar"></div></div>
   </div>
 </main>
+<section class="ozel" id="yilbasi" hidden><article>
+  <h2>Küçük Hanım Uyuyacak</h2>
+  <p>Yılbaşı özel bölümü, 20 dakika</p>
+  <video controls playsinline preload="none" poster="ozel/yilbasi_2027.jpg" data-src="ozel/yilbasi_2027.mp4"></video>
+</article></section>
+<script>
+/* Yılbaşı özel bölümü 31.12.2026 23:30'da (İstanbul) kendiliğinden görünür. Video başlayınca Spotify susar. */
+(function () {
+  var ZAMAN = Date.parse('2026-12-31T23:30:00+03:00'), b = document.querySelector('.ozel'), a = document.querySelector('.ozel-git'), v = b.querySelector('video'), z = null;
+  function ac() { if (Date.now() < ZAMAN) return; clearInterval(z); v.src = v.dataset.src; b.hidden = a.hidden = false; }
+  v.addEventListener('play', function () { if (window.khMuzikDur) window.khMuzikDur(); });
+  z = setInterval(ac, 1000); ac();
+})();
+</script>
 <script>
 /* Sahne resimleri: açık modunki hemen, diğeri sayfa yüklendikten sonra gelir. Havada uçuşan toz (dark) / kor (red). */
 (function () {
@@ -258,6 +283,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
   btn.forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var m = b.dataset.m;
     if (m === mod) { if (caliyor) { dur = true; try { c.pause(); } catch (x) {} } else { dur = false; cal(); } ciz(); return; }
     mod = m; yaz('kh-mod', m); dur = !caliyor; ciz(); kur(); }); });
+  window.khMuzikDur = function () { if (!caliyor || !c) return; dur = true; try { c.pause(); } catch (e) {} };
   window.onSpotifyIframeApiReady = function (A) { api = A; kur(); };
   var sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; sc.onerror = function () { not.textContent = 'Spotify oynatıcısı yüklenemedi.'; }; document.body.appendChild(sc);
   ciz();
