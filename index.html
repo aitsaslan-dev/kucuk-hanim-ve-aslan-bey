@@ -228,7 +228,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 /* Yılbaşı özel bölümü 31.12.2026 23:30'da (İstanbul) kendiliğinden görünür. Video başlayınca Spotify susar. */
 (function () {
   var ZAMAN = Date.parse('2026-12-31T23:30:00+03:00'), b = document.querySelector('.ozel'), a = document.querySelector('.ozel-git'), v = b.querySelector('video'), z = null;
-  function ac() { if (Date.now() < ZAMAN) return; clearInterval(z); v.src = v.dataset.src; b.hidden = a.hidden = false; }
+  var ONAY = false; /* bölüm onaylanınca true */
+  function ac() { if (!ONAY || Date.now() < ZAMAN) return; clearInterval(z); v.src = v.dataset.src; b.hidden = a.hidden = false; }
   v.addEventListener('play', function () { if (window.khMuzikDur) window.khMuzikDur(); });
   z = setInterval(ac, 1000); ac();
 })();
